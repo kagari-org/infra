@@ -680,11 +680,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1795662210,
-        "narHash": "sha256-CijHVueFONYBY97nJ+pA5r0DGlCPTnhawO3fyulWqRU=",
+        "lastModified": 1795929085,
+        "narHash": "sha256-xyxBZcyiRSTpEh9NvTtnDI6LaXqN0RSSpXuEaHIJe/E=",
         "owner": "kagari-org",
         "repo": "sing-portal",
-        "rev": "56ebdbbe74e581dd9999baf6a1b3e20383a6b645",
+        "rev": "fc6b1a95ee672d87a6226798177d8bda1b75ec52",
         "type": "github"
       },
       "original": {

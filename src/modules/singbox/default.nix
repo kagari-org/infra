@@ -32,6 +32,7 @@
           rules = [
             { action = "sniff"; }
             { action =  "hijack-dns"; protocol = "dns"; }
+            { domain_suffix = [ "steamcontent.com" "steamcdn-a.akamaihd.net" ]; outbound = "s_direct"; }
             { rule_set = "s_geoip-cn"; outbound = "s_direct"; }
             { rule_set = "s_geosite-cn"; outbound = "s_direct"; }
             { ip_is_private = true; outbound = "s_direct"; }
@@ -81,6 +82,7 @@
             { rule_set = "s_geosite-cn"; action = "route"; server = "s_local"; }
 
             { domain_suffix = "kagari.org"; action = "route"; server = "s_local"; }
+            { domain_suffix = [ "steamcontent.com" "steamcdn-a.akamaihd.net" ]; action = "route"; server = "s_local"; }
 
             # race
             { query_type = [ "A" "AAAA" ]; action = "evaluate"; server = "s_cf"; tag = "r_cf"; }
