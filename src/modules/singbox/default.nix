@@ -4,6 +4,13 @@
     module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, ... }: let
       template = pkgs.writeText "sing-box-template.json" (lib.generators.toJSON {} {
         experimental.clash_api.external_controller = "127.0.0.1:9090";
+        ntp = {
+          enabled = true;
+          # ntp.aliyun.com
+          server = "203.107.6.88";
+          interval = "5m";
+          detour = "s_direct";
+        };
         services = [
           {
             type = "api";
