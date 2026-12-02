@@ -3,7 +3,6 @@
   module = { config, ... }: {
     sops.secrets.new-api-env = {
       sopsFile = ./secrets.yaml;
-      mode = "0400";
       restartUnits = [ "container@new-api.service" ];
     };
 

@@ -4,7 +4,6 @@
     module = { config, ... }: {
       sops.secrets.multica-env = {
         sopsFile = ./secrets.yaml;
-        mode = "0400";
         restartUnits = [ "container@multica.service" ];
       };
 
