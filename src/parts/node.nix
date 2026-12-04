@@ -2,7 +2,7 @@
   cfg = config.infra;
 in {
   options.infra.nodes = lib.mkOption {
-    type = with lib.types; attrsOf (submodule ({ config, ... }: {
+    type = with lib.types; attrsOf (submodule ({ config, name, ... }: {
       options.id = lib.mkOption {
         type = number;
         description = "id";
@@ -10,6 +10,7 @@ in {
       options.address = lib.mkOption {
         type = str;
         description = "address";
+        default = "${name}.kn";
       };
       options.sshOpts = lib.mkOption {
         type = listOf str;
@@ -25,9 +26,9 @@ in {
         description = "dns servers";
       };
       options.cryonet.bootstrap = lib.mkOption {
-        type = bool;
-        description = "cryonet bootstrap";
-        default = false;
+        type = nullOr str;
+        description = "public hostname of the cryonet bootstrap endpoint";
+        default = null;
       };
       options.igp-v4 = lib.mkOption {
         type = str;

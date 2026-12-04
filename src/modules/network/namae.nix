@@ -57,7 +57,6 @@
           zone = "kn.";
           dns_listen = [ "0.0.0.0:15353" ];
           secret_file = config.sops.secrets.namae-secret.path;
-          id = node.id;
           records = map (record: (
             { inherit (record) name type; }
             // lib.optionalAttrs (record.value != null) { value = record.value; }
@@ -73,7 +72,7 @@
 
         services.resolved.dnsDelegates.namae.Delegate = {
           DNS = [ "127.0.0.1:15353" ];
-          Domains = "kn. ~11.10.in-addr.arpa. ~1.1.d.f.ip6.arpa.";
+          Domains = "kn. ~1.1.d.f.ip6.arpa.";
         };
 
         systemd.services.namae = {

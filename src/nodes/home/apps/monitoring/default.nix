@@ -23,7 +23,7 @@
             {
               job_name = "node";
               static_configs = [
-                { targets = map (name: "${name}.kn:9101") (lib.attrNames nodes); }
+                { targets = map (name: "${nodes.${name}.address}:9101") (lib.attrNames nodes); }
               ];
             }
           ];

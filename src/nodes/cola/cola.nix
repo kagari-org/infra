@@ -1,11 +1,10 @@
 { inputs, modules, ... }: {
   infra.nodes.cola = {
     id = 1;
-    address = "cola.s.kagari.org";
     sshOpts = [ "-p" "16801" ];
     dns = [ "223.5.5.5" "114.114.114.114" ];
     singbox.enable = true;
-    cryonet.bootstrap = true;
+    cryonet.bootstrap = "cola.s.kagari.org";
 
     modules = (modules "nixos") ++ [ ({ config, lib, pkgs, ... }: {
       # hardware

@@ -72,11 +72,6 @@ in {
       services.namae.records = [
         {
           inherit name;
-          type = "A";
-          from-interface = "cn0";
-        }
-        {
-          inherit name;
           type = "AAAA";
           from-interface = "cn0";
         }
@@ -91,9 +86,9 @@ in {
         environment = {
           TAP_MODE = "true";
           SERVERS = infra.nodes
+            |> lib.filterAttrs (n: x: n != name && x.cryonet.bootstrap != null)
             |> lib.attrValues
-            |> lib.filter (x: x.id != node.id && x.cryonet.bootstrap)
-            |> lib.map (x: "wss://${x.address}:16809")
+            |> lib.map (x: "wss://${x.cryonet.bootstrap}:16809")
             |> lib.concatStringsSep ",";
           CANDIDATE_FILTER_PREFIXES = "10.0.0.0/8";
         };
@@ -106,13 +101,13 @@ in {
         };
       };
 
-      networking.firewall.allowedTCPPorts = lib.mkIf node.cryonet.bootstrap [ 16809 ];
-      sops.secrets.caddy-env = lib.mkIf node.cryonet.bootstrap {
+      networking.firewall.allowedTCPPorts = lib.mkIf (node.cryonet.bootstrap != null) [ 16809 ];
+      sops.secrets.caddy-env = lib.mkIf (node.cryonet.bootstrap != null) {
         sopsFile = ./secrets.yaml;
         owner = "caddy";
         group = "caddy";
       };
-      services.caddy = lib.mkIf node.cryonet.bootstrap {
+      services.caddy = lib.mkIf (node.cryonet.bootstrap != null) {
         enable = true;
         email = "void@anil.lc";
         package = pkgs.caddy.withPlugins {
@@ -121,7 +116,7 @@ in {
         };
         environmentFile = config.sops.secrets.caddy-env.path;
         virtualHosts.cryonet = {
-          hostName = "${node.address}:16809";
+          hostName = "${node.cryonet.bootstrap}:16809";
           extraConfig = ''
             reverse_proxy 127.0.0.1:2333
             tls {
@@ -141,7 +136,6 @@ in {
         enable = true;
         checkConfig = false;
         config = ''
-          router id ${node.igp-v4};
           ipv4 table igp_v4;
           ipv6 table igp_v6;
           protocol device {}
@@ -173,6 +167,13 @@ in {
 
           protocol direct {
             interface "cn0";
+            ipv4 {
+              table igp_v4;
+              import filter {
+                if net ~ [ 10.11.0.0/16+ ] then accept;
+                reject;
+              };
+            };
             ipv6 {
               table igp_v6;
               import filter {
@@ -183,6 +184,7 @@ in {
           }
 
           protocol babel {
+            randomize router id yes;
             interface "cn0" {
               type wireless;
               hello interval 10 s;
@@ -194,10 +196,7 @@ in {
             };
             ipv4 {
               table igp_v4;
-              import filter {
-                krt_prefsrc = ${node.igp-v4};
-                accept;
-              };
+              import all;
               export all;
             };
             ipv6 {
@@ -205,11 +204,6 @@ in {
               import all;
               export all;
             };
-          }
-
-          protocol static {
-            route ${node.igp-v4}/32 via "lo";
-            ipv4 { table igp_v4; };
           }
 
           include "/run/bird-services.d/*.conf";

@@ -1,11 +1,10 @@
 { inputs, modules, ... }: {
   infra.nodes.hk = {
     id = 2;
-    address = "hk.s.kagari.org";
     dns = [ "1.0.0.1" ];
-    cryonet.bootstrap = true;
+    cryonet.bootstrap = "hk.s.kagari.org";
 
-    modules = (modules "nixos") ++ (modules "hk") ++ [ ({ modulesPath, config, pkgs, ... }: {
+    modules = (modules "nixos") ++ (modules "hk") ++ [ ({ modulesPath, config, pkgs, nodes, ... }: {
       # hardware
       imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
       boot.initrd.availableKernelModules = [ "ata_piix" "uhci_hcd" "virtio_pci" "virtio_scsi" "sd_mod" "sr_mod" ];
@@ -67,7 +66,7 @@
           "sns.ani.llc".extraConfig = "reverse_proxy sns.kn:3008";
           "cache.ani.llc".extraConfig = "reverse_proxy harmonia.kn:5000";
           "nixbot.ani.llc".extraConfig = "reverse_proxy nixbot.kn:80";
-          "sing-portal.ani.llc".extraConfig = "reverse_proxy home.kn:3016";
+          "sing-portal.ani.llc".extraConfig = "reverse_proxy ${nodes.home.address}:3016";
           "kankaiz.com".extraConfig = "reverse_proxy kankaiz.kn:80";
           "www.kankaiz.com".extraConfig = "redir https://kankaiz.com{uri} permanent";
           "xgram.ani.llc".extraConfig = ''

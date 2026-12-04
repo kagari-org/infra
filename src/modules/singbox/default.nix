@@ -1,7 +1,7 @@
 { withSystem, ... }: {
   infra.modules = [ {
     type = "nixos";
-    module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, ... }: let
+    module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, nodes, ... }: let
       template = pkgs.writeText "sing-box-template.json" (lib.generators.toJSON {} {
         experimental.clash_api.external_controller = "127.0.0.1:9090";
         ntp = {
@@ -194,7 +194,7 @@
           ];
           script = ''
             exec sing-portal-agent \
-              --portal ${lib.escapeShellArg "ws://home.kn:3016"} \
+              --portal ${lib.escapeShellArg "ws://${nodes.home.address}:3016"} \
               --name ${lib.escapeShellArg name} \
               --template ${template} \
               --config /etc/sing-box/config.json \
