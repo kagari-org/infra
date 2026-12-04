@@ -20,8 +20,8 @@
         path = [ inputs.sing-portal.packages.x86_64-linux.default ];
         script = ''
           exec sing-portal-server \
-            --listen 0.0.0.0:3015 \
-            --agent-listen 0.0.0.0:3016 \
+            --listen [::]:3015 \
+            --agent-listen [::]:3016 \
             --db "$STATE_DIRECTORY/portal.db"
         '';
         serviceConfig = {

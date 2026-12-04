@@ -1,6 +1,5 @@
 { inputs, modules, ... }: {
   infra.nodes.trunc = {
-    id = 4;
     dns = [ "223.5.5.5" "114.114.114.114" ];
     singbox.enable = true;
 

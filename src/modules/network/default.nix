@@ -64,11 +64,6 @@ in {
         udp dport @cryonet-ports accept
       '';
 
-      systemd.network.networks.cryonet = {
-        matchConfig.Name = "cn0";
-        address = [ "${node.igp-v4}/24" "${node.igp-v6}/128" ];
-      };
-
       services.namae.records = [
         {
           inherit name;
@@ -85,17 +80,19 @@ in {
         after = [ "network.target" ];
         environment = {
           TAP_MODE = "true";
+          NODE_NAME = name;
+          IPV6_PREFIX = "${node.ula-prefix}/64";
           SERVERS = infra.nodes
             |> lib.filterAttrs (n: x: n != name && x.cryonet.bootstrap != null)
             |> lib.attrValues
             |> lib.map (x: "wss://${x.cryonet.bootstrap}:16809")
             |> lib.concatStringsSep ",";
-          CANDIDATE_FILTER_PREFIXES = "10.0.0.0/8";
+          CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/64";
         };
         serviceConfig = {
           Restart = "always";
           EnvironmentFile = config.sops.secrets.cryonet-env.path;
-          ExecStart = "${inputs'.cryonet.packages.default}/bin/cryonet ${toString node.id}";
+          ExecStart = "${inputs'.cryonet.packages.default}/bin/cryonet";
           Slice = "cryonet.slice";
           RuntimeDirectory = "cryonet";
         };
@@ -127,36 +124,23 @@ in {
         };
       };
 
-      systemd.network.networks.loopback = {
-        matchConfig.Name = "lo";
-        address = [ "${node.igp-v4}/32" ];
+      systemd.services.bird = {
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        startLimitIntervalSec = 0;
+        serviceConfig.RestartSec = "5s";
       };
-
       services.bird = {
         enable = true;
         checkConfig = false;
         config = ''
-          ipv4 table igp_v4;
           ipv6 table igp_v6;
           protocol device {}
-          protocol kernel kernel4 {
-              learn;
-              ipv4 {
-                  import all;
-                  export all;
-              };
-          }
           protocol kernel kernel6 {
               ipv6 {
                   import all;
                   export all;
               };
-          }
-          protocol pipe pipe4 {
-              table igp_v4;
-              peer table master4;
-              import none;
-              export all;
           }
           protocol pipe pipe6 {
               table igp_v6;
@@ -167,13 +151,6 @@ in {
 
           protocol direct {
             interface "cn0";
-            ipv4 {
-              table igp_v4;
-              import filter {
-                if net ~ [ 10.11.0.0/16+ ] then accept;
-                reject;
-              };
-            };
             ipv6 {
               table igp_v6;
               import filter {
@@ -193,11 +170,6 @@ in {
               rtt min 40 ms;
               rtt max 120 ms;
               rtt decay 8;
-            };
-            ipv4 {
-              table igp_v4;
-              import all;
-              export all;
             };
             ipv6 {
               table igp_v6;

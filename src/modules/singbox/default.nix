@@ -167,6 +167,7 @@
           }
         '';
         systemd.network.networks.loopback = {
+          matchConfig.Name = "lo";
           routes = [ {
             Destination = "0.0.0.0/0";
             Type = "local";

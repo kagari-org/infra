@@ -1,6 +1,5 @@
 { inputs, modules, ... }: {
   infra.nodes.cola = {
-    id = 1;
     sshOpts = [ "-p" "16801" ];
     dns = [ "223.5.5.5" "114.114.114.114" ];
     singbox.enable = true;

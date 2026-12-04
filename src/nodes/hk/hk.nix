@@ -1,6 +1,5 @@
 { inputs, modules, ... }: {
   infra.nodes.hk = {
-    id = 2;
     dns = [ "1.0.0.1" ];
     cryonet.bootstrap = "hk.s.kagari.org";
 
