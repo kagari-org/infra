@@ -13,6 +13,7 @@
   inputs.namae.url = "github:kagari-org/namae";
   inputs.kagi.url = "github:kagari-org/kagi";
   inputs.crossgram-qqnt.url = "github:xuuuuan/crossgram-qqnt";
+  inputs.nix-dokploy.url = "github:el-kurto/nix-dokploy";
 
   outputs = inputs@{
     self, nixpkgs, flake-parts, import-tree, ...
