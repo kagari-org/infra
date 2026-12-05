@@ -238,9 +238,33 @@
           (lib.mapAttrs' (name: svc: let
             c = cname name svc;
           in lib.nameValuePair "container@${c}" {
+            wants = [ "svc-net-${c}.service" ];
+          }) services)
+          (lib.mapAttrs' (name: svc: let
+            c = cname name svc;
+          in lib.nameValuePair "svc-net-${c}" {
+            wantedBy = [ "multi-user.target" ];
+            after = [ "bird.service" ];
+            partOf = [ "container@${c}.service" ];
+            startLimitIntervalSec = 0;
             path = [ pkgs.coreutils pkgs.iproute2 pkgs.jq pkgs.passt config.systemd.package config.services.bird.package ];
-            postStart = ''
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              Restart = "on-failure";
+              RestartSec = "2s";
+            };
+            script = ''
               set -euo pipefail
+              pid=
+              for _ in $(seq 1 300); do
+                cg=/sys/fs/cgroup$(systemctl show -p ControlGroup --value container@${c}.service 2>/dev/null || true)
+                pid=$(head -n1 "$cg/payload/init.scope/cgroup.procs" 2>/dev/null || true)
+                [ -n "$pid" ] && break
+                sleep 0.1
+              done
+              [ -n "$pid" ] || { echo "container ${c}: payload pid not found" >&2; exit 1; }
+
               ip link set dev svc-${c} mtu 1280
               for _ in $(seq 1 50); do
                 case "$(birdc show interfaces 2>/dev/null || true)" in
@@ -249,8 +273,7 @@
                 sleep 0.1
               done
               systemctl try-reload-or-restart bird || echo "bird reload failed" >&2
-              cg=/sys/fs/cgroup$(systemctl show -p ControlGroup --value container@${c}.service)
-              pid=$(head -n1 "$cg/payload/init.scope/cgroup.procs")
+
               ip netns delete kn-${c} 2>/dev/null || true
               ip netns attach kn-${c} "$pid"
               uplink=$(ip -4 -j route show default | jq -r '.[0].dev // empty')
@@ -260,7 +283,7 @@
                 -t none -u none -T none -U none -f &
               sleep 1
               ip netns delete kn-${c} 2>/dev/null || true
-              kill -0 $! 2>/dev/null || { echo "pasta failed to start" >&2; exit 1; }
+              kill -0 $! 2>/dev/null || { echo "container ${c}: pasta failed to start" >&2; exit 1; }
             '';
           }) services)
           (lib.mapAttrs' (name: svc: let
