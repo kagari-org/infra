@@ -247,7 +247,7 @@
             after = [ "bird.service" ];
             partOf = [ "container@${c}.service" ];
             startLimitIntervalSec = 0;
-            path = [ pkgs.coreutils pkgs.iproute2 pkgs.jq pkgs.passt pkgs.util-linux config.systemd.package config.services.bird.package ];
+            path = with pkgs; [ coreutils iproute2 jq passt iputils util-linux config.systemd.package config.services.bird.package ];
             serviceConfig = {
               Type = "simple";
               Restart = "always";
@@ -266,6 +266,10 @@
               [ -n "$pid" ] || { echo "container ${c}: leader not found" >&2; exit 1; }
 
               ip link set dev svc-${c} mtu 1280
+              # Prime the neighbour for bird's static route; a recreated veth
+              # has no entry for the container's link-local yet.
+              ping -6 -c1 -W1 "fe80::2%svc-${c}" >/dev/null 2>&1 || true
+
               for _ in $(seq 1 50); do
                 case "$(birdc show interfaces 2>/dev/null || true)" in
                   *"svc-${c} "*) break ;;
