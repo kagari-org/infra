@@ -77,6 +77,12 @@
               respond 404
             }
           '';
+          "*.dokploy.kagari.org".extraConfig = ''
+            tls {
+              dns cloudflare {$CLOUDFLARE_API_TOKEN}
+            }
+            reverse_proxy dokploy.kn:80
+          '';
         };
       };
 
