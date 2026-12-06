@@ -266,17 +266,6 @@
               [ -n "$pid" ] || { echo "container ${c}: leader not found" >&2; exit 1; }
 
               ip link set dev svc-${c} mtu 1280
-              # Prime the neighbour for bird's static route; a recreated veth
-              # has no entry for the container's link-local yet.
-              ping -6 -c1 -W1 "fe80::2%svc-${c}" >/dev/null 2>&1 || true
-
-              for _ in $(seq 1 50); do
-                case "$(birdc show interfaces 2>/dev/null || true)" in
-                  *"svc-${c} "*) break ;;
-                esac
-                sleep 0.1
-              done
-              systemctl try-reload-or-restart bird || echo "bird reload failed" >&2
 
               ip netns delete kn-${c} 2>/dev/null || true
               ip netns attach kn-${c} "$pid"
@@ -295,6 +284,22 @@
                 echo "container ${c}: pasta0 is not in the container netns" >&2
                 exit 1
               }
+
+              # Pasta is up, so the container can boot. Wait for its networkd
+              # to assign fe80::2, then reload bird so the static route can be
+              # installed.
+              for _ in $(seq 1 300); do
+                ping -6 -c1 -W1 "fe80::2%svc-${c}" >/dev/null 2>&1 && break
+                sleep 0.1
+              done
+              for _ in $(seq 1 50); do
+                case "$(birdc show interfaces 2>/dev/null || true)" in
+                  *"svc-${c} "*) break ;;
+                esac
+                sleep 0.1
+              done
+              systemctl try-reload-or-restart bird || echo "bird reload failed" >&2
+
               ip netns delete kn-${c} 2>/dev/null || true
               wait "$pasta_pid"
             '';
