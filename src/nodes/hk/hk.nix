@@ -17,38 +17,14 @@
         device = "/swap";
         size = 8 * 1024;
       } ];
+
       # config
-      networking.firewall = let
-        port = config.services.coturn.listening-port;
-        range = {
-          from = config.services.coturn.min-port;
-          to   = config.services.coturn.max-port;
-        };
-      in {
-        allowedUDPPortRanges = [ range ];
-        allowedUDPPorts      = [ port ];
-        allowedTCPPortRanges = [ range ];
-        allowedTCPPorts      = [
-          port
-          80 443
-          4430 # xgram mtproto
-          222 # kagi
-          2222 # forgejo
-        ];
-      };
-      sops.secrets.coturn-user = {
-        sopsFile = ./secrets.yaml;
-        owner = "turnserver";
-        group = "turnserver";
-      };
-      systemd.services.coturn.preStart = ''
-        cat ${config.sops.secrets.coturn-user.path} >> "/run/coturn/turnserver.cfg"
-      '';
-      services.coturn = {
-        enable = true;
-        no-cli = true;
-        lt-cred-mech = true;
-      };
+      networking.firewall.allowedTCPPorts = [
+        80 443
+        4430 # xgram mtproto
+        222 # kagi
+        2222 # forgejo
+      ];
 
       services.caddy = {
         enable = true;

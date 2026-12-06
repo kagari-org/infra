@@ -4,6 +4,7 @@ keys:
   - &hk     age1efsd4ax034a5kwa092tg5puv4dg0hpxyt45dlytn5c5g6dwml9ysnhhsfa
   - &home   age1vzu6hgq87xqz3k352x0x4mz6n63p32xgwt0ek7cha6sfjusxacgqydx8rr
   - &trunc  age1p9906crzyha38je9a9zx6zpzlqrff9kpr44euwxlf8gg8n8tva8s5x0ujk
+  - &turn   age1z4vczg82kxgllklaq6l5kcup03crwv7p9mtgns08nq99edkww3vshga9k3
 
 creation_rules:
   - path_regex: src/.+/secrets.yaml$
@@ -14,3 +15,4 @@ creation_rules:
         - *hk
         - *home
         - *trunc
+        - *turn
