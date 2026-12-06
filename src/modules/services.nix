@@ -247,23 +247,23 @@
             after = [ "bird.service" ];
             partOf = [ "container@${c}.service" ];
             startLimitIntervalSec = 0;
-            path = [ pkgs.coreutils pkgs.iproute2 pkgs.jq pkgs.passt config.systemd.package config.services.bird.package ];
+            path = [ pkgs.coreutils pkgs.iproute2 pkgs.jq pkgs.passt pkgs.util-linux config.systemd.package config.services.bird.package ];
             serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-              Restart = "on-failure";
+              Type = "simple";
+              Restart = "always";
               RestartSec = "2s";
             };
             script = ''
               set -euo pipefail
               pid=
               for _ in $(seq 1 300); do
-                cg=/sys/fs/cgroup$(systemctl show -p ControlGroup --value container@${c}.service 2>/dev/null || true)
-                pid=$(head -n1 "$cg/payload/init.scope/cgroup.procs" 2>/dev/null || true)
-                [ -n "$pid" ] && break
+                state=$(machinectl show ${c} -p State --value 2>/dev/null || true)
+                pid=$(machinectl show ${c} -p Leader --value 2>/dev/null || true)
+                [ "$state" = "running" ] && [ -n "$pid" ] && [ "$pid" != "0" ] && break
+                pid=
                 sleep 0.1
               done
-              [ -n "$pid" ] || { echo "container ${c}: payload pid not found" >&2; exit 1; }
+              [ -n "$pid" ] || { echo "container ${c}: leader not found" >&2; exit 1; }
 
               ip link set dev svc-${c} mtu 1280
               for _ in $(seq 1 50); do
@@ -281,9 +281,18 @@
                 ''${uplink:+-i "$uplink"} \
                 --dns-forward 192.0.2.53 --dns-host 127.0.0.53 \
                 -t none -u none -T none -U none -f &
-              sleep 1
+              pasta_pid=$!
+              for _ in $(seq 1 50); do
+                nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 && break
+                sleep 0.1
+              done
+              nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 || {
+                kill "$pasta_pid" 2>/dev/null || true
+                echo "container ${c}: pasta0 is not in the container netns" >&2
+                exit 1
+              }
               ip netns delete kn-${c} 2>/dev/null || true
-              kill -0 $! 2>/dev/null || { echo "container ${c}: pasta failed to start" >&2; exit 1; }
+              wait "$pasta_pid"
             '';
           }) services)
           (lib.mapAttrs' (name: svc: let
