@@ -1,7 +1,7 @@
 { inputs, ... }: {
   infra.modules = [{
     type = "home";
-    module = { config, ... }: {
+    module = { config, pkgs, ... }: {
       sops.secrets = {
         dokploy-db-password.sopsFile = ./secrets.yaml;
         dokploy-auth-secret.sopsFile = ./secrets.yaml;
@@ -28,6 +28,12 @@
           virtualisation.docker.enable = true;
           systemd.services.dokploy-stack = {
             startLimitIntervalSec = 0;
+            # TODO: remove this preStart block, patch/ and environment.NODE_OPTIONS
+            # once https://github.com/Dokploy/dokploy/pull/6033 is released.
+            preStart = ''
+              ${pkgs.coreutils}/bin/mkdir -p /var/lib/dokploy/patch
+              ${pkgs.coreutils}/bin/install -m 0644 ${./patch/preload.cjs} /var/lib/dokploy/patch/preload.cjs
+            '';
             serviceConfig = {
               Restart = "on-failure";
               RestartSec = "5s";
@@ -35,6 +41,9 @@
           };
           services.dokploy = {
             enable = true;
+            # TODO: remove with patch/ once
+            # https://github.com/Dokploy/dokploy/pull/6033 is released.
+            environment.NODE_OPTIONS = "--require=/etc/dokploy/patch/preload.cjs";
             database.passwordFile = config.sops.secrets.dokploy-db-password.path;
             auth.secretFile = config.sops.secrets.dokploy-auth-secret.path;
             encryption.keyFile = config.sops.secrets.dokploy-encryption-key.path;
