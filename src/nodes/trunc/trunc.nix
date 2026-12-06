@@ -25,11 +25,6 @@
       };
 
       # config
-      sops.secrets.trunc-wg = {
-        sopsFile = ./secrets.yaml;
-        owner = "systemd-network";
-        group = "systemd-network";
-      };
       services.resolved.settings.Resolve.DNSStubListenerExtra = [ "10.192.0.1" ];
       networking.firewall.trustedInterfaces = [ "ve-access" ];
       networking.nftables.tables.nixos-fw.content = lib.mkAfter ''

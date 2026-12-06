@@ -44,6 +44,7 @@
         sopsFile = ./secrets.yaml;
         owner = "turnserver";
         group = "turnserver";
+        restartUnits = [ "coturn.service" ];
       };
       systemd.services.coturn.preStart = ''
         cat ${config.sops.secrets.coturn-user.path} >> "/run/coturn/turnserver.cfg"

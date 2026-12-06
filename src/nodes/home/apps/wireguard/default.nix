@@ -5,6 +5,7 @@
       sopsFile = ./secrets.yaml;
       owner = "systemd-network";
       group = "systemd-network";
+      restartUnits = [ "systemd-networkd.service" ];
     };
     systemd.network.netdevs.cola = {
       netdevConfig = {

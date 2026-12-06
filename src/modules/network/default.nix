@@ -72,7 +72,10 @@ in {
         }
       ];
 
-      sops.secrets.cryonet-env.sopsFile = ./secrets.yaml;
+      sops.secrets.cryonet-env = {
+        sopsFile = ./secrets.yaml;
+        restartUnits = [ "cryonet.service" ];
+      };
       systemd.slices.cryonet.wantedBy = [ "nftables.service" ];
       environment.systemPackages = [ inputs'.cryonet.packages.default ];
       systemd.services.cryonet = {
@@ -103,6 +106,7 @@ in {
         sopsFile = ./secrets.yaml;
         owner = "caddy";
         group = "caddy";
+        restartUnits = [ "caddy.service" ];
       };
       services.caddy = lib.mkIf (node.cryonet.bootstrap != null) {
         enable = true;

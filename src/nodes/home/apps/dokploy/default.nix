@@ -3,9 +3,18 @@
     type = "home";
     module = { config, pkgs, ... }: {
       sops.secrets = {
-        dokploy-db-password.sopsFile = ./secrets.yaml;
-        dokploy-auth-secret.sopsFile = ./secrets.yaml;
-        dokploy-encryption-key.sopsFile = ./secrets.yaml;
+        dokploy-db-password = {
+          sopsFile = ./secrets.yaml;
+          restartUnits = [ "container@dokploy.service" ];
+        };
+        dokploy-auth-secret = {
+          sopsFile = ./secrets.yaml;
+          restartUnits = [ "container@dokploy.service" ];
+        };
+        dokploy-encryption-key = {
+          sopsFile = ./secrets.yaml;
+          restartUnits = [ "container@dokploy.service" ];
+        };
       };
       boot.kernelModules = [ "ip_vs" "ip_vs_rr" "vxlan" ];
 
