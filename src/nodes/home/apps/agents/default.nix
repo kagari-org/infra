@@ -51,8 +51,12 @@
             wantedBy = [ "multi-user.target" ];
             wants = [ "network-online.target" ];
             after = [ "network-online.target" ];
+            startLimitIntervalSec = 0;
             path = [ config.services.multica.package.cli pkgs.git pkgs.gh pkgs.omp ];
-            serviceConfig.Restart = "always";
+            serviceConfig = {
+              Restart = "always";
+              RestartSec = 10;
+            };
             script = ''
               export HOME=/root
               multica config set server_url https://multica.ani.llc
