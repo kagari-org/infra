@@ -2,7 +2,19 @@
   infra.modules = [ {
     type = "multica";
     module = { config, pkgs, lib, ... }: let
-      version = "0.6.5";
+      version = "0.14.1";
+
+      # TODO(omp-steering): drop this patch once upstream supports steering omp
+      # runs. As of 0.14.1 upstream leaves omp out of
+      # agent.SupportsTaskSupplement, the Pi backend only enters RPC mode for
+      # provider "pi" (pi.go: rpcMode), and the server's supplement allowlists
+      # (supplement.sql) omit omp. The patch enables RPC + task supplements for
+      # omp and accepts omp's disposition-less steer replies. omp speaks a
+      # Pi-compatible RPC that names the settle event "session_settled"; this
+      # was checked against omp 18.15.0's rpc-types, not a live run. Remove the
+      # patch when the providers.mdx steer table lists Oh-My-Pi or
+      # SupportsTaskSupplement grows an "omp" case.
+      ompSteeringPatch = ./omp-steering.patch;
 
       multica-server = pkgs.buildGo126Module rec {
         pname = "multica-server";
@@ -12,11 +24,13 @@
           owner = "multica-ai";
           repo = "multica";
           rev = "v${version}";
-          hash = "sha256-qM5uSgiL7I2omE7o7+iafoMiwCtu7MNxYTmiCD8RReU=";
+          hash = "sha256-VT3JUI4U9C9zWJhDFGU62n/lo6bSjckiB2CdOG6f430=";
         };
 
+        patches = [ ompSteeringPatch ];
+
         modRoot = "server";
-        vendorHash = "sha256-KJIrY4kLAQ5CBu/ClcXjLHG0FWvSX1ne06OG+ZkL75E=";
+        vendorHash = "sha256-W3bHgeD4Q1p5X7XZmOAq4FyrtJF3684EmJV9ZaFnZxE=";
 
         subPackages = [
           "cmd/server"
@@ -43,12 +57,18 @@
 
         src = multica-server.src;
 
+        patches = [ ompSteeringPatch ];
+
         modRoot = "server";
-        vendorHash = "sha256-KJIrY4kLAQ5CBu/ClcXjLHG0FWvSX1ne06OG+ZkL75E=";
+        vendorHash = "sha256-W3bHgeD4Q1p5X7XZmOAq4FyrtJF3684EmJV9ZaFnZxE=";
 
         subPackages = [ "cmd/multica" ];
 
         env.CGO_ENABLED = 0;
+
+        # These three daemon-stop tests need process-control the build sandbox
+        # does not grant; they pass outside Nix and are unrelated to the patch.
+        checkFlags = [ "-skip" "TestDaemonStopForce" ];
 
         ldflags = [
           "-s"
@@ -80,7 +100,7 @@
             owner = "multica-ai";
             repo = "multica";
             rev = "v${finalAttrs.version}";
-            hash = "sha256-qM5uSgiL7I2omE7o7+iafoMiwCtu7MNxYTmiCD8RReU=";
+            hash = "sha256-VT3JUI4U9C9zWJhDFGU62n/lo6bSjckiB2CdOG6f430=";
           };
 
           pnpmDeps = fetchPnpmDeps {
@@ -88,50 +108,28 @@
             pnpm = pnpm_10;
             fetcherVersion = 3;
             pnpmWorkspaces = [ "@multica/web..." ];
-            hash = "sha256-S++seOVNAlXeOzrbYhxUCr8kCas67WWNWZ6U6BDhbtk=";
+            hash = "sha256-wxRmPJtyiWvqRa2ElGsdxdUNZbjwLCDeCbTfFmYnVqk=";
           };
 
           nativeBuildInputs = [ makeWrapper nodejs_24 pnpm_10 pnpmConfigHook ];
 
-          # next/font/google fetches fonts during build; strip them for offline builds.
+          # next/font/google fetches fonts during build; stub every call out for
+          # offline builds. The faces only feed CSS variables, and only
+          # `variable` is referenced from layout.tsx.
           postPatch = ''
             node <<'JS'
             const fs = require("fs");
-            function replace(path, from, to) {
-              let text = fs.readFileSync(path, "utf8");
-              if (!text.includes(from)) throw new Error(`missing pattern in ''${path}: ''${from}`);
-              fs.writeFileSync(path, text.replace(from, to));
-            }
-            replace("apps/web/app/layout.tsx", 'import { Inter, Geist_Mono, Source_Serif_4 } from "next/font/google";', "");
-            replace("apps/web/app/layout.tsx", `const inter = Inter({
-              subsets: ["latin"],
-              style: ["normal", "italic"],
-              variable: "--font-inter",
-            });`, 'const inter = { variable: "" };');
-            replace("apps/web/app/layout.tsx", `const geistMono = Geist_Mono({
-              subsets: ["latin"],
-              variable: "--font-mono",
-              fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
-            });`, 'const geistMono = { variable: "" };');
-            replace("apps/web/app/layout.tsx", `const sourceSerif = Source_Serif_4({
-              subsets: ["latin"],
-              style: ["normal", "italic"],
-              variable: "--font-serif",
-              fallback: [
-                "ui-serif",
-                "Iowan Old Style",
-                "Apple Garamond",
-                "Baskerville",
-                "Times New Roman",
-                "serif",
-              ],
-            });`, 'const sourceSerif = { variable: "" };');
-            replace("apps/web/app/(landing)/layout.tsx", 'import { Instrument_Serif } from "next/font/google";', "");
-            replace("apps/web/app/(landing)/layout.tsx", `const instrumentSerif = Instrument_Serif({
-              subsets: ["latin"],
-              weight: "400",
-              variable: "--font-instrument-serif",
-            });`, 'const instrumentSerif = { variable: "" };');
+            const path = "apps/web/app/layout.tsx";
+            let text = fs.readFileSync(path, "utf8");
+            text = text.replace(/^import .* from "next\/font\/google";\n/m, "");
+            const re = /const (\w+) = (Inter|Geist_Mono|JetBrains_Mono|Source_Serif_4)\(\{[\s\S]*?\n\}\);/g;
+            let stubbed = 0;
+            text = text.replace(re, (_, name) => {
+              stubbed += 1;
+              return `const ''${name} = { variable: "" };`;
+            });
+            if (stubbed === 0) throw new Error(`no next/font call stubbed in ''${path}`);
+            fs.writeFileSync(path, text);
             JS
           '';
 
@@ -403,6 +401,8 @@
             NODE_ENV = "production";
             HOSTNAME = cfg.frontend.listenAddress;
             PORT = toString cfg.frontend.port;
+            # 0.14's proxy.ts resolves the API upstream at request time.
+            REMOTE_API_URL = cfg.web.remoteApiUrl;
           };
           serviceConfig = {
             DynamicUser = true;

@@ -1,0 +1,130 @@
+diff --git a/server/pkg/agent/pi.go b/server/pkg/agent/pi.go
+index b3919a6..739f97d 100644
+--- a/server/pkg/agent/pi.go
++++ b/server/pkg/agent/pi.go
+@@ -384,7 +384,7 @@ func (b *piBackend) Execute(ctx context.Context, prompt string, opts ExecOptions
+ 		return nil, fmt.Errorf("%s process cleanup unavailable before start: %w", label, err)
+ 	}
+ 
+-	rpcMode := label == "pi" && opts.EnableTaskSupplement
++	rpcMode := (label == "pi" || label == "omp") && opts.EnableTaskSupplement
+ 	timeout := opts.Timeout
+ 
+ 	// The persisted JSONL path is our opaque session identifier. OMP's
+@@ -679,7 +679,7 @@ func (b *piBackend) Execute(ctx context.Context, prompt string, opts ExecOptions
+ 			cleanup.observe(evt.Type)
+ 
+ 			switch evt.Type {
+-			case "agent_settled":
++			case "agent_settled", "session_settled":
+ 				if rpcMode && evt.Aborted && finalStatus == "completed" {
+ 					finalStatus = "aborted"
+ 					finalError = "pi execution aborted"
+diff --git a/server/pkg/agent/pi_supplement.go b/server/pkg/agent/pi_supplement.go
+index 458b1ea..1be53bb 100644
+--- a/server/pkg/agent/pi_supplement.go
++++ b/server/pkg/agent/pi_supplement.go
+@@ -226,7 +226,7 @@ func (s *piSupplementSession) observe(raw []byte) error {
+ 	if event.Type == "agent_end" {
+ 		s.active = false
+ 	}
+-	if event.Type == "agent_settled" {
++	if event.Type == "agent_settled" || event.Type == "session_settled" {
+ 		s.settled = true
+ 		s.active = false
+ 	}
+@@ -275,7 +275,17 @@ func (s *piSupplementSession) observe(raw []byte) error {
+ 				p.resolve(nil)
+ 			}
+ 		default:
+-			p.resolve(fmt.Errorf("pi steer returned an invalid disposition"))
++			// omp queues a successful steer without a disposition; delivery is
++			// proven by the following queue_update / user message_start.
++			p.replied = true
++			p.target = p.queuedText()
++			select {
++			case p.ack <- struct{}{}:
++			default:
++			}
++			if slices.Contains(p.started, p.target) {
++				p.resolve(nil)
++			}
+ 		}
+ 	case event.Type == "message_start" && event.Message.Role == "user":
+ 		// Only the queued text proves delivery. Other user messages, such as
+diff --git a/server/pkg/agent/version.go b/server/pkg/agent/version.go
+index 23fbdb2..72088fd 100644
+--- a/server/pkg/agent/version.go
++++ b/server/pkg/agent/version.go
+@@ -137,6 +137,9 @@ func SupportsTaskSupplement(provider, version string) bool {
+ 	case "pi":
+ 		// Pi 1.4 RPC reports authoritative prompt/steer dispositions.
+ 		minimum = "1.4.0"
++	case "omp":
++		// omp 18.15 speaks the Pi-compatible RPC protocol, including steer.
++		minimum = "18.15.0"
+ 	case "codex":
+ 		// v0.100.0 exposes turn/steer with the expectedTurnId precondition.
+ 		minimum = "0.100.0"
+diff --git a/server/pkg/db/generated/supplement.sql.go b/server/pkg/db/generated/supplement.sql.go
+index e070437..3e86310 100644
+--- a/server/pkg/db/generated/supplement.sql.go
++++ b/server/pkg/db/generated/supplement.sql.go
+@@ -108,7 +108,7 @@ WITH locked_task AS MATERIALIZED (
+           OR (t.is_leader_task AND t.squad_id = $5::uuid)
+       )
+       AND cap.capability = 'task-supplement-v1'
+-      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+       AND ($6::text <> 'agent' OR (
+           (SELECT count(*) FROM task_supplement s
+            JOIN comment c ON c.id = s.comment_id
+@@ -299,7 +299,7 @@ WITH locked_task AS MATERIALIZED (
+       AND r.workspace_id = $3
+       AND t.status = 'running'
+       AND cap.capability = 'task-supplement-v1'
+-      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+     FOR UPDATE OF t
+ ), touched_issue AS (
+     UPDATE issue i SET
+@@ -860,7 +860,7 @@ WITH candidate AS MATERIALIZED (
+     SELECT id, workspace_id, issue_id, 'task-supplement-v1'
+     FROM candidate
+     WHERE $3::boolean
+-      AND provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+       AND (issue_id IS NOT NULL OR chat_session_id IS NOT NULL)
+     ON CONFLICT DO NOTHING
+     RETURNING task_id
+diff --git a/server/pkg/db/queries/supplement.sql b/server/pkg/db/queries/supplement.sql
+index f5cb6d3..5aaba07 100644
+--- a/server/pkg/db/queries/supplement.sql
++++ b/server/pkg/db/queries/supplement.sql
+@@ -14,7 +14,7 @@ WITH candidate AS MATERIALIZED (
+     SELECT id, workspace_id, issue_id, 'task-supplement-v1'
+     FROM candidate
+     WHERE @enable_task_supplement::boolean
+-      AND provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+       AND (issue_id IS NOT NULL OR chat_session_id IS NOT NULL)
+     ON CONFLICT DO NOTHING
+     RETURNING task_id
+@@ -50,7 +50,7 @@ WITH locked_task AS MATERIALIZED (
+       AND r.workspace_id = @workspace_id
+       AND t.status = 'running'
+       AND cap.capability = 'task-supplement-v1'
+-      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+     FOR UPDATE OF t
+ ), touched_issue AS (
+     UPDATE issue i SET
+@@ -129,7 +129,7 @@ WITH locked_task AS MATERIALIZED (
+           OR (t.is_leader_task AND t.squad_id = sqlc.narg('required_leader_squad_id')::uuid)
+       )
+       AND cap.capability = 'task-supplement-v1'
+-      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'antigravity', 'hermes')
++      AND r.provider IN ('codex', 'claude', 'grok', 'cursor', 'kiro', 'pi', 'omp', 'antigravity', 'hermes')
+       AND (@author_type::text <> 'agent' OR (
+           (SELECT count(*) FROM task_supplement s
+            JOIN comment c ON c.id = s.comment_id
