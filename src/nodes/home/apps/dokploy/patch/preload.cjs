@@ -2,7 +2,8 @@
 // once https://github.com/Dokploy/dokploy/pull/6033 is released. Dokploy gives
 // every Railpack build a random buildx builder and removes it afterwards,
 // discarding the builder state and with it the layer and cache-mount cache.
-// Keep one builder per app and prune it instead.
+// This keeps one builder per project, so all apps in a project share the cache;
+// upstream keeps one per app.
 const { readFileSync, writeFileSync } = require("node:fs");
 
 const target =
@@ -15,7 +16,7 @@ try {
     source = source
       .replace(
         "const builderName = `railpack-${appName}-${nanoid(6)}`;",
-        "const builderName = `railpack-${appName}`;",
+        "const builderName = `railpack-project-${application.environment.project.projectId}`;",
       )
       .replace(/\n\tdocker buildx rm \$\{builderName\} \|\| true/g, "")
       .replace(
@@ -25,6 +26,7 @@ try {
 
     if (
       !source.includes("--max-used-space") ||
+      !source.includes("railpack-project-") ||
       source.includes("docker buildx rm ${builderName}")
     ) {
       throw new Error("railpack.js did not match the expected v0.31.4 source");
