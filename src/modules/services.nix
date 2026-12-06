@@ -160,6 +160,7 @@
 
         containers = lib.mapAttrs' (name: svc: let
           c = if svc.container != "" then svc.container else name;
+          hostPkgs = pkgs;
         in lib.nameValuePair c {
           autoStart = true;
           privateNetwork = true;
@@ -171,6 +172,7 @@
           bindMounts = { "/run/svc-net" = { }; } // svc.mounts;
           config = { lib, pkgs, ... }: {
             imports = [ svc.config ];
+            nixpkgs.pkgs = lib.mkIf (svc.nixpkgs == null) hostPkgs;
             system.stateVersion = lib.mkDefault "25.11";
             networking.getaddrinfo.precedence."::ffff:0:0/96" = 100;
             networking.useNetworkd = true;
