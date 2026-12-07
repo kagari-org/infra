@@ -86,6 +86,8 @@
             }
           ]) services.${name}.allow |> lib.flatten) (lib.attrNames services);
 
+        networking.firewall.trustedInterfaces = lib.mkIf (config.infra.services != { }) [ "svc-*" ];
+
         networking.nftables.tables.svc-forward = let
           filtered = lib.filterAttrs (_: svc: svc.filter) config.infra.services;
           cname = name: svc: if svc.container != "" then svc.container else name;
@@ -136,6 +138,15 @@
             }
 
             ${lib.concatMapStrings service-sets (lib.attrNames filtered)}
+
+            chain input {
+              type filter hook input priority filter - 10; policy accept;
+
+              iifname "svc-*" ct state established,related accept
+              iifname "svc-*" icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
+
+              ${lib.concatStringsSep "\n  " (lib.concatMap service-rules (lib.attrNames filtered))}
+            }
 
             chain forward {
               type filter hook forward priority -50; policy accept;
