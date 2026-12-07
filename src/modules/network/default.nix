@@ -34,7 +34,7 @@ in {
       networking.nftables.enable = true;
       networking.nftables.checkRuleset = false;
       networking.firewall.checkReversePath = false;
-      networking.firewall.trustedInterfaces = [ "cn0" ];
+      networking.firewall.trustedInterfaces = [ "cn*" ];
       networking.getaddrinfo.precedence."::ffff:0:0/96" = 100;
 
       boot.kernel.sysctl = {
@@ -68,7 +68,7 @@ in {
         {
           inherit name;
           type = "AAAA";
-          from-interface = "cn0";
+          from-interface = "cn*";
         }
       ];
 
@@ -82,7 +82,6 @@ in {
         wantedBy = [ "multi-user.target" ];
         after = [ "network.target" ];
         environment = {
-          TAP_MODE = "true";
           NODE_NAME = name;
           IPV6_PREFIX = "${node.ula-prefix}/64";
           SERVERS = infra.nodes
@@ -91,6 +90,7 @@ in {
             |> lib.map (x: "wss://${x.cryonet.bootstrap}:16809")
             |> lib.concatStringsSep ",";
           CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/64";
+          PERSIST_ID = "true";
         };
         serviceConfig = {
           Restart = "always";
@@ -98,6 +98,7 @@ in {
           ExecStart = "${inputs'.cryonet.packages.default}/bin/cryonet";
           Slice = "cryonet.slice";
           RuntimeDirectory = "cryonet";
+          RuntimeDirectoryPreserve = "yes";
         };
       };
 
@@ -154,7 +155,7 @@ in {
           }
 
           protocol direct {
-            interface "cn0";
+            interface "cn*";
             ipv6 {
               table igp_v6;
               import filter {
@@ -166,7 +167,7 @@ in {
 
           protocol babel {
             randomize router id yes;
-            interface "cn0" {
+            interface "cn*" {
               type wireless;
               hello interval 10 s;
               update interval 40 s;

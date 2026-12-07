@@ -25,11 +25,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796405073,
-        "narHash": "sha256-YgckKOhqCXyzXYgd19JpyGdvGl5CO+2HDGI0WlcYBhU=",
+        "lastModified": 1796664362,
+        "narHash": "sha256-KpUcgYfOKCNfqQbSF3Hq7BZbxqMnwpaqUwoKiHrbDq8=",
         "owner": "kagari-org",
         "repo": "cryonet",
-        "rev": "b86dc08ce8d272b3b60b806098f8c1a3507c0d46",
+        "rev": "36e3f700a4ad2ecabbaf5199c239ba041dfdf601",
         "type": "github"
       },
       "original": {
@@ -267,11 +267,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796510106,
-        "narHash": "sha256-50MyTGGG1pjNnmY3EXxQD0VVkufdncChE3pRuzEJ3Gg=",
+        "lastModified": 1796658668,
+        "narHash": "sha256-jWjh46KiN44loY7OSyhs8WNg6ypE+7UEnAXN+D9rQ00=",
         "owner": "kagari-org",
         "repo": "namae",
-        "rev": "ea54200910c0106ae7def3ac1638d4c6b195fc95",
+        "rev": "95e9e75ede46718af9ab2533f5efde9a607238f1",
         "type": "github"
       },
       "original": {
