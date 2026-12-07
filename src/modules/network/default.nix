@@ -167,14 +167,10 @@ in {
 
           protocol babel {
             randomize router id yes;
+            include "/run/mesh-cost.d/*.conf";
             interface "cn*" {
-              type wireless;
-              hello interval 10 s;
-              update interval 40 s;
-              rtt cost 160;
-              rtt min 40 ms;
-              rtt max 120 ms;
-              rtt decay 8;
+              type wired;
+              rxcost 30000;
             };
             ipv6 {
               table igp_v6;
