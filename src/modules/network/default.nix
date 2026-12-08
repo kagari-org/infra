@@ -170,6 +170,7 @@ in {
             include "/run/mesh-cost.d/*.conf";
             interface "cn*" {
               type wired;
+              limit 4;
               rxcost 30000;
             };
             ipv6 {

@@ -19,7 +19,7 @@
             rtt=$(echo "$result" | sed -n 's|.*= [0-9.]*/\([0-9.]*\)/.*|\1|p')
             cost=$(echo | awk -v loss="''${loss:-100}" -v rtt="''${rtt:-0}" \
               '{ c = loss >= 100 ? 20000 : 1000 * loss / (100 - loss) + rtt; c = int(c / 10 + 0.5) * 10; print (c < 10 ? 10 : c > 20000 ? 20000 : c) }')
-            printf 'interface "%s" { type wired; rxcost %s; };\n' "$name" "$cost"
+            printf 'interface "%s" { type wired; limit 4; rxcost %s; };\n' "$name" "$cost"
             echo "$name: loss $loss%, rtt $rtt ms, rxcost $cost" >&2
           done > "$tmp"
           chmod 0644 "$tmp"
