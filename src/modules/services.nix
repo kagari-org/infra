@@ -370,8 +370,10 @@
                 a=$(cat "$addr")
                 printf '[[records]]\nname = "%s"\ntype = "AAAA"\nvalue = "%s"\n' \
                   "$name" "$a" > "/run/namae.d/$name.toml"
-                printf 'protocol static svc_%s {\n  ipv6 { table igp_v6; };\n  route %s/128 via fe80::2 dev "svc-%s";\n}\n' \
+                printf 'protocol static svc_%s_a {\n  ipv6 { table igp_a; };\n  route %s/128 via fe80::2 dev "svc-%s";\n}\n' \
                   "''${name//-/_}" "$a" "''${s#*:}" > "/run/bird-services.d/$name.conf"
+                printf 'protocol static svc_%s_b {\n  ipv6 { table igp_b; };\n  route %s/128 via fe80::2 dev "svc-%s";\n}\n' \
+                  "''${name//-/_}" "$a" "''${s#*:}" >> "/run/bird-services.d/$name.conf"
               done
 
               ${config.systemd.package}/bin/systemctl try-reload-or-restart bird namae || true

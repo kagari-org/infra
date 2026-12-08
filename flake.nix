@@ -4,7 +4,8 @@
   inputs.import-tree.url = "github:vic/import-tree";
   inputs.deploy.url = "github:serokell/deploy-rs";
   inputs.sops-nix.url = "github:Mic92/sops-nix";
-  inputs.cryonet.url = "github:kagari-org/cryonet";
+  inputs.cryonet-a.url = "github:kagari-org/cryonet";
+  inputs.cryonet-b.url = "github:kagari-org/cryonet";
   inputs.stable-npm.url = "github:Anillc/stable-npm";
   inputs.substituter-api.url = "github:Anillc/substituter-api";
   inputs.nixbot.url = "github:Mic92/nixbot";

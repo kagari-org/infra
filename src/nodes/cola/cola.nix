@@ -44,7 +44,6 @@
 
       networking.firewall.allowedTCPPorts = [
         16801 # ssh
-        16809 # cryonet bootstrap
       ];
       networking.firewall.allowedUDPPorts = [
         16804 16805 # wireguard
