@@ -36,6 +36,17 @@
         device = "/dev/md0";
         fsType = "xfs";
       };
+
+      systemd.network.networks."99-ethernet-default-dhcp" = {
+        linkConfig.MTUBytes = 1492;
+        dhcpV4Config.UseMTU = false;
+      };
+      networking.nftables.tables.nixos-fw.content = ''
+        chain input-mtu-guard {
+          type filter hook input priority raw - 100; policy accept;
+          icmp type destination-unreachable icmp code frag-needed icmp mtu 0 drop
+        }
+      '';
     }) ];
   };
 }

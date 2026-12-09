@@ -15,7 +15,7 @@ in {
         };
         # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
         config.infra.cryonet = {
-          slot = "a";
+          slot = "b";
           updating = false;
         };
       };
@@ -102,10 +102,10 @@ in {
         environment.systemPackages = [
           (if slot == "a" then inputs'.cryonet-a.packages.default else inputs'.cryonet-b.packages.default)
           (pkgs.writeShellScriptBin "cryoc-a" ''
-            CTL_PATH=/run/cryonet-a/cryonet-a.ctl exec cryoc "$@"
+            CTL_PATH=/run/cryonet-a/cryonet-a.ctl exec ${inputs'.cryonet-a.packages.default}/bin/cryoc "$@"
           '')
           (pkgs.writeShellScriptBin "cryoc-b" ''
-            CTL_PATH=/run/cryonet-b/cryonet-b.ctl exec cryoc "$@"
+            CTL_PATH=/run/cryonet-b/cryonet-b.ctl exec ${inputs'.cryonet-b.packages.default}/bin/cryoc "$@"
           '')
         ];
         environment.variables.CTL_PATH = if slot == "a" then "/run/cryonet-a/cryonet-a.ctl" else "/run/cryonet-b/cryonet-b.ctl";

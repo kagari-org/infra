@@ -45,11 +45,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796754901,
-        "narHash": "sha256-ladAsU3eUoKAU+6qReiEs0+W6nhQNQli908GLI27/Tg=",
+        "lastModified": 1796812554,
+        "narHash": "sha256-CL7yOM+H1kNnfjm8gsB11K1QcYoAsFBUxUYA4j91moM=",
         "owner": "kagari-org",
         "repo": "cryonet",
-        "rev": "f08936b88e1cc60e4ac6382652701ee240192703",
+        "rev": "101c37f0357fb588247c88495c71ea141bb9d5e4",
         "type": "github"
       },
       "original": {
