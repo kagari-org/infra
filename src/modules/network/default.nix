@@ -1,7 +1,7 @@
 { config, lib, withSystem, ... }: let
   inherit (config) infra;
   # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
-  slot = "a";
+  slot = "b";
   updating = false;
 in {
   infra.metrics = lib.concatMap (node:
