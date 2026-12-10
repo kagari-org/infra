@@ -15,24 +15,7 @@ in {
   infra.modules = [
     {
       type = "nixos";
-      module = { lib, ... }: {
-        options.infra.cryonet = {
-          slot = lib.mkOption {
-            type = lib.types.enum [ "a" "b" ];
-          };
-          updating = lib.mkOption {
-            type = lib.types.bool;
-          };
-        };
-        config.infra.cryonet = { inherit slot updating; };
-      };
-    }
-    {
-      type = "nixos";
-      module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, ... }: let
-        slot = config.infra.cryonet.slot;
-        updating = config.infra.cryonet.updating;
-      in {
+      module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, ... }: {
         networking.useNetworkd = true;
         networking.resolvconf.enable = false;
         networking.nameservers = node.dns;
