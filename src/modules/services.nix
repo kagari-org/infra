@@ -257,7 +257,7 @@
             c = cname name svc;
           in lib.nameValuePair "svc-net-${c}" {
             wantedBy = [ "multi-user.target" ];
-            after = [ "bird.service" ];
+            after = [ "bird.service" "container@${c}.service" ];
             partOf = [ "container@${c}.service" ];
             startLimitIntervalSec = 0;
             path = with pkgs; [ coreutils iproute2 jq passt iputils util-linux config.systemd.package config.services.bird.package ];
