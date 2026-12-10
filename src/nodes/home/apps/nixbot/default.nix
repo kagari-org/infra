@@ -16,11 +16,17 @@
       };
 
       infra.services.nixbot = {
+        metrics = [ { port = 80; } { name = "postgres"; port = 9187; } ];
         mounts."/run/secrets" = { };
-        config = { pkgs, ... }: {
+        config = { pkgs, lib, ... }: {
           imports = [ inputs.nixbot.nixosModules.nixbot ];
 
-          networking.firewall.allowedTCPPorts = [ 80 ];
+          services.prometheus.exporters.postgres = {
+            enable = true;
+            runAsLocalSuperUser = true;
+          };
+
+          networking.firewall.allowedTCPPorts = [ 80 9187 ];
 
           # https://github.com/NixOS/nix/blob/3a687eeb4f64c3f9266b2c0b12d8993c72541aed/src/libutil/linux/linux-namespaces.cc#L64
           systemd.services.mount-proc = {

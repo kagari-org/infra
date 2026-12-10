@@ -1,4 +1,6 @@
-{ modules, ... }: {
+{ modules, config, ... }: {
+  infra.metrics = [{ address = config.infra.nodes.turn.address; name = "coturn"; port = 9641; }];
+
   infra.nodes.turn = {
     dns = [ "223.5.5.5" "119.29.29.29" ];
 
@@ -55,6 +57,7 @@
         lt-cred-mech = true;
         extraConfig = ''
           external-ip=47.107.121.218
+          prometheus
           no-rfc5780
           no-stun-backward-compatibility
           response-origin-only-with-rfc5780

@@ -7,14 +7,22 @@
     };
 
     infra.services.new-api = {
+      metrics = [ { name = "postgres"; port = 9187; } ];
       flags = [ "--system-call-filter=seccomp" "--system-call-filter=bpf" ];
       mounts."/run/secrets" = { };
-      config = { pkgs, ... }: {
-        networking.firewall.allowedTCPPorts = [ 3000 ];
+      config = { pkgs, lib, ... }: {
+        networking.firewall.allowedTCPPorts = [ 3000 9187 ];
+        services.prometheus.exporters.postgres = {
+          enable = true;
+          runAsLocalSuperUser = true;
+        };
         services.postgresql = {
           enable = true;
           package = pkgs.postgresql_18;
-          authentication = "local newapi newapi peer map=newapi";
+          authentication = ''
+            local newapi newapi peer map=newapi
+            local postgres postgres peer
+          '';
           identMap = "newapi root newapi";
           ensureDatabases = [ "newapi" ];
           ensureUsers = [{ name = "newapi"; ensureDBOwnership = true; }];

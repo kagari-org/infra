@@ -1,4 +1,6 @@
-{ inputs, ... }: {
+{ inputs, config, lib, ... }: {
+  infra.metrics = lib.mapAttrsToList (_: node: { inherit (node) address; name = "node"; port = 9101; }) config.infra.nodes;
+
   infra.modules = [ {
     type = "nixos";
     module = { lib, name, ... }: {

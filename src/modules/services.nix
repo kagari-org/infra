@@ -62,7 +62,32 @@
               default = [ ];
               description = "destinations exempt from the forward filter, by static address or domain";
             };
+            metrics = lib.mkOption {
+              type = listOf (submodule {
+                options = {
+                  name = lib.mkOption {
+                    type = nullOr str;
+                    default = null;
+                    description = "job name suffix; the job is <service> or <service>-<name>";
+                  };
+                  port = lib.mkOption {
+                    type = port;
+                    description = "prometheus scrape port, scraped through the service VIP";
+                  };
+                  path = lib.mkOption {
+                    type = str;
+                    default = "/metrics";
+                    description = "prometheus scrape path";
+                  };
+                };
+              });
+              default = [ ];
+              description = "prometheus endpoints scraped as <name>.kn:<port>";
+            };
           };
+          config.metrics = [
+            { name = "container"; port = 9101; path = "/metrics"; }
+          ];
         });
         default = { };
         description = "containerised services";
@@ -84,7 +109,13 @@
               assertion = rule.domain == null || services.${name}.filter;
               message = "infra.services.${name}: allow[${toString idx}] uses a domain but filter = false";
             }
-          ]) services.${name}.allow |> lib.flatten) (lib.attrNames services);
+          ]) services.${name}.allow |> lib.flatten) (lib.attrNames services)
+          ++ lib.concatMap (name: let
+            jobs = map (m: if m.name == null then name else "${name}-${m.name}") services.${name}.metrics;
+          in lib.optional (lib.length jobs != lib.length (lib.unique jobs)) {
+            assertion = false;
+            message = "infra.services.${name}: duplicate metrics job names";
+          }) (lib.attrNames services);
 
         networking.firewall.trustedInterfaces = lib.mkIf (config.infra.services != { }) [ "svc-*" ];
 
@@ -196,6 +227,13 @@
               nameserver 192.0.2.53
               search kn
             '';
+            services.prometheus.exporters.node = {
+              enable = true;
+              port = 9101;
+              extraFlags = [ "--collector.disable-defaults" ];
+              enabledCollectors = [ "systemd" "processes" "filesystem" "netdev" ];
+            };
+            networking.firewall.allowedTCPPorts = [ 9101 ];
             systemd.network.networks."40-svc-${c}" = {
               matchConfig.Name = "svc-${c}";
               address = [ "fe80::2/64" ];

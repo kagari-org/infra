@@ -1,7 +1,7 @@
 { inputs, modules, ... }: {
   infra.modules = [{
     type = "home";
-    module = { config, ... }: {
+    module = { config, lib, ... }: {
       sops.secrets.clinal-repo-url = {
         sopsFile = ./secrets.yaml;
         restartUnits = [ "container@clinal.service" ];
@@ -16,6 +16,7 @@
       };
 
       infra.services.clinal = {
+        metrics = [ { name = "postgres"; port = 9187; } ];
         allow = [
           { domain = "pve.kn"; port = 2222; }
           { domain = "shtu.kn"; }
@@ -35,14 +36,21 @@
             '';
           };
 
-          networking.firewall.allowedTCPPorts = [ 80 ];
+          networking.firewall.allowedTCPPorts = [ 80 9187 ];
           boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 0;
           virtualisation.podman.enable = true;
 
+          services.prometheus.exporters.postgres = {
+            enable = true;
+            runAsLocalSuperUser = true;
+          };
           services.postgresql = {
             enable = true;
             package = pkgs.postgresql_18;
-            authentication = "local clinal clinal peer map=clinal";
+            authentication = ''
+              local clinal clinal peer map=clinal
+              local postgres postgres peer
+            '';
             identMap = "clinal root clinal";
             ensureDatabases = [ "clinal" ];
             ensureUsers = [{ name = "clinal"; ensureDBOwnership = true; }];
@@ -53,9 +61,12 @@
             wants = [ "network-online.target" ];
             after = [ "network-online.target" ];
             path = [ args.config.services.multica.package.cli pkgs.coreutils pkgs.findutils ];
+            unitConfig.StartLimitIntervalSec = 0;
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
+              Restart = "on-failure";
+              RestartSec = "10s";
             };
             script = ''
               export HOME=/root

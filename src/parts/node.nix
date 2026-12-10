@@ -68,7 +68,7 @@ in {
         inherit (node) modules;
         specialArgs = {
           inherit name node;
-          nodes = cfg.nodes;
+          inherit (cfg) nodes metrics;
         };
       });
     deploy.nodes = cfg.nodes

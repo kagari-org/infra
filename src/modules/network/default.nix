@@ -1,6 +1,10 @@
-{ config, withSystem, ... }: let
+{ config, lib, withSystem, ... }: let
   inherit (config) infra;
 in {
+  infra.metrics = lib.concatMap (node:
+    lib.optional (node.cryonet.bootstrap != null) { inherit (node) address; name = "caddy"; port = 9180; }
+    ++ [{ inherit (node) address; name = "bird"; port = 9324; }]) (lib.attrValues infra.nodes);
+
   infra.modules = [
     {
       type = "nixos";
@@ -190,6 +194,20 @@ in {
           };
           environmentFile = config.sops.secrets.caddy-env.path;
           virtualHosts = lib.mkMerge [
+            {
+              # the admin API already serves prometheus metrics on 2019
+              metrics = {
+                hostName = ":9180";
+                logFormat = null;
+                extraConfig = ''
+                  handle /metrics {
+                    reverse_proxy 127.0.0.1:2019 {
+                      header_up Host 127.0.0.1:2019
+                    }
+                  }
+                '';
+              };
+            }
             (lib.mkIf (slot == "a" || updating) {
               cryonet-a = {
                 hostName = "${node.cryonet.bootstrap}:16808";
@@ -217,6 +235,7 @@ in {
           ];
         };
 
+        services.prometheus.exporters.bird.enable = true;
         services.bird = {
           enable = true;
           checkConfig = false;

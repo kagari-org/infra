@@ -8,6 +8,7 @@
       };
 
       infra.services.dsh = {
+        metrics = [ { name = "nginx"; port = 9113; } ];
         mounts."/run/secrets" = { };
         config = { pkgs, ... }: {
           nix = {
@@ -18,12 +19,22 @@
             '';
           };
 
-          networking.firewall.allowedTCPPorts = [ 80 ];
+          networking.firewall.allowedTCPPorts = [ 80 9113 ];
           systemd.services.nginx.serviceConfig.LoadCredential = [
             "dsh-basic-auth:${config.sops.secrets.dsh-basic-auth.path}"
           ];
+          services.prometheus.exporters.nginx = {
+            enable = true;
+            scrapeUri = "http://127.0.0.1:8080/stub_status";
+          };
           services.nginx = {
             enable = true;
+            virtualHosts.nginx-status = {
+              listen = [ { addr = "127.0.0.1"; port = 8080; } ];
+              locations."/stub_status" = {
+                extraConfig = "stub_status;";
+              };
+            };
             virtualHosts.dsh = {
               basicAuthFile = "/run/credentials/nginx.service/dsh-basic-auth";
               locations."/" = {

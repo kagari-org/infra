@@ -1,6 +1,7 @@
 { infra.modules = [{
   type = "home";
   module = {
+    infra.services.forgejo.metrics = [ { port = 3000; } ];
     infra.services.forgejo.config = {
       networking.firewall.allowedTCPPorts = [ 3000 22 ];
       boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 0;

@@ -22,13 +22,27 @@
         { name = "*.dokploy.kn."; type = "CNAME"; value = "dokploy.kn."; }
       ];
       infra.services.dokploy = {
+        metrics = [ { name = "cadvisor"; port = 8081; } ];
         flags = [ "--system-call-filter=seccomp" "--system-call-filter=bpf" ];
         mounts."/run/secrets" = { };
 
-        config = {
+        config = { pkgs, ... }: {
           imports = [ inputs.nix-dokploy.nixosModules.default ];
 
-          networking.firewall.allowedTCPPorts = [ 80 ];
+          networking.firewall.allowedTCPPorts = [ 80 8081 ];
+
+          services.cadvisor = {
+            enable = true;
+            listenAddress = "0.0.0.0";
+            port = 8081;
+            extraOptions = [
+              "--docker_only"
+              "--containerd=/run/docker/containerd/containerd.sock"
+              "--housekeeping_interval=30s"
+              "--store_container_labels=false"
+            ];
+          };
+
           systemd.network.networks."05-lo" = {
             matchConfig.Name = "lo";
             address = [ "192.0.2.1/32" ];

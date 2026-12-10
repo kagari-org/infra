@@ -8,10 +8,15 @@
       };
 
       infra.services.multica = {
+        metrics = [ { name = "postgres"; port = 9187; } ];
         mounts."/run/secrets" = { };
-        config = { pkgs, ... }: {
+        config = { pkgs, lib, ... }: {
           imports = modules "multica";
-          networking.firewall.allowedTCPPorts = [ 3000 ];
+          services.prometheus.exporters.postgres = {
+            enable = true;
+            runAsLocalSuperUser = true;
+          };
+          networking.firewall.allowedTCPPorts = [ 3000 9187 ];
           services.multica = {
             enable = true;
             environmentFile = config.sops.secrets.multica-env.path;

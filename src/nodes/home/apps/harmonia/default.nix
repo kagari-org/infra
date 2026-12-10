@@ -7,6 +7,7 @@
     };
 
     infra.services.harmonia = {
+      metrics = [ { port = 5000; } ];
       mounts."/run/secrets" = { };
       config = {
         networking.firewall.allowedTCPPorts = [ 5000 ];
