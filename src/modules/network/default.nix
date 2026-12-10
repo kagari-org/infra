@@ -1,11 +1,15 @@
 { config, lib, withSystem, ... }: let
   inherit (config) infra;
+  # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
+  slot = "a";
+  updating = false;
 in {
   infra.metrics = lib.concatMap (node:
     lib.optional (node.cryonet.bootstrap != null) { inherit (node) address; name = "caddy"; port = 9180; }
     ++ [
       { inherit (node) address; name = "bird"; port = 9324; }
       { inherit (node) address; name = "namae"; port = 9300; }
+      { inherit (node) address; name = "cryonet"; port = if slot == "a" then 9301 else 9302; }
     ]) (lib.attrValues infra.nodes);
 
   infra.modules = [
@@ -20,11 +24,7 @@ in {
             type = lib.types.bool;
           };
         };
-        # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
-        config.infra.cryonet = {
-          slot = "b";
-          updating = false;
-        };
+        config.infra.cryonet = { inherit slot updating; };
       };
     }
     {
@@ -136,6 +136,7 @@ in {
               PERSIST_ID = "true";
               PERSIST_ID_FILE = "/run/cryonet-id";
               STUN_SERVERS = "stun:turn.s.kagari.org";
+              METRICS_LISTEN = "[::]:9301";
             };
             serviceConfig = {
               Restart = "always";
@@ -164,6 +165,7 @@ in {
               PERSIST_ID = "true";
               PERSIST_ID_FILE = "/run/cryonet-id";
               STUN_SERVERS = "stun:turn.s.kagari.org";
+              METRICS_LISTEN = "[::]:9302";
             };
             serviceConfig = {
               Restart = "always";
