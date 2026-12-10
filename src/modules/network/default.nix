@@ -3,7 +3,10 @@
 in {
   infra.metrics = lib.concatMap (node:
     lib.optional (node.cryonet.bootstrap != null) { inherit (node) address; name = "caddy"; port = 9180; }
-    ++ [{ inherit (node) address; name = "bird"; port = 9324; }]) (lib.attrValues infra.nodes);
+    ++ [
+      { inherit (node) address; name = "bird"; port = 9324; }
+      { inherit (node) address; name = "namae"; port = 9300; }
+    ]) (lib.attrValues infra.nodes);
 
   infra.modules = [
     {

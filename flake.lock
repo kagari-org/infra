@@ -304,11 +304,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1796658668,
-        "narHash": "sha256-jWjh46KiN44loY7OSyhs8WNg6ypE+7UEnAXN+D9rQ00=",
+        "lastModified": 1796904126,
+        "narHash": "sha256-gvy70EA8G7Aq4z8CV8J4SkhSWMHOKa7Qi+fr+AfRSXY=",
         "owner": "kagari-org",
         "repo": "namae",
-        "rev": "95e9e75ede46718af9ab2533f5efde9a607238f1",
+        "rev": "1dc558f47416fba49d5101a23e4ece36db1ea6b8",
         "type": "github"
       },
       "original": {
