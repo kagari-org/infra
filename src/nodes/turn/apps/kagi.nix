@@ -1,6 +1,6 @@
 { withSystem, ... }: {
   infra.modules = [{
-    type = "hk";
+    type = "turn";
     module = withSystem "x86_64-linux" ({ inputs', ... }: { config, ... }: {
       infra.services.kagi = {
         filter = false;

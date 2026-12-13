@@ -4,7 +4,7 @@
   infra.nodes.turn = {
     dns = [ "223.5.5.5" "119.29.29.29" ];
 
-    modules = (modules "nixos") ++ [ ({ config, modulesPath, ... }: {
+    modules = (modules "nixos") ++ (modules "turn") ++ [ ({ config, modulesPath, pkgs, ... }: {
       # hardware
       imports = [ (modulesPath + "/profiles/qemu-guest.nix") ];
       boot.initrd.availableKernelModules = [ "ata_piix" "uhci_hcd" "xen_blkfront" "vmw_pvscsi" ];
@@ -40,7 +40,7 @@
         allowedUDPPortRanges = [ range ];
         allowedUDPPorts = [ port ];
         allowedTCPPortRanges = [ range ];
-        allowedTCPPorts = [ port ];
+        allowedTCPPorts = [ port 222 ];
       };
       sops.secrets.coturn-user = {
         sopsFile = ./secrets.yaml;
@@ -62,6 +62,15 @@
           no-stun-backward-compatibility
           response-origin-only-with-rfc5780
         '';
+      };
+
+      systemd.services.kagi-ssh = {
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        path = [ pkgs.socat ];
+        serviceConfig.Restart = "always";
+        script = "exec socat TCP-LISTEN:222,fork,reuseaddr TCP:kagi.kn:22";
       };
     }) ];
   };
