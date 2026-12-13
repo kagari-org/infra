@@ -8,6 +8,7 @@
 
     infra.services.new-api = {
       metrics = [ { name = "postgres"; port = 9187; } ];
+      allow = [ { domain = "shtu.kn"; port = 5000; } ];
       flags = [ "--system-call-filter=seccomp" "--system-call-filter=bpf" ];
       mounts."/run/secrets" = { };
       config = { pkgs, lib, ... }: {
