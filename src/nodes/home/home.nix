@@ -47,6 +47,10 @@
           icmp type destination-unreachable icmp code frag-needed icmp mtu 0 drop
         }
       '';
+
+      # config
+      nix.settings.extra-sandbox-paths = [ "/var/cache/ccache" ];
+      systemd.tmpfiles.rules = [ "d /var/cache/ccache 2775 root nixbld - -" ];
     }) ];
   };
 }
