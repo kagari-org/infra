@@ -12,7 +12,30 @@
       flags = [ "--system-call-filter=seccomp" "--system-call-filter=bpf" ];
       mounts."/run/secrets" = { };
       config = { pkgs, lib, ... }: {
-        networking.firewall.allowedTCPPorts = [ 3000 9187 ];
+        networking.firewall.allowedTCPPorts = [ 3001 9187 ];
+        services.caddy = {
+          enable = true;
+          virtualHosts.":3001".extraConfig = ''
+            @models path /v1/models /v1/models/*
+            handle @models {
+              reverse_proxy [::1]:3002
+            }
+            handle {
+              reverse_proxy 127.0.0.1:3000
+            }
+          '';
+        };
+        systemd.services.new-api-models = {
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          serviceConfig = {
+            ExecStart = "${pkgs.nodejs_24}/bin/node ${./models-proxy.mjs}";
+            DynamicUser = true;
+            Restart = "always";
+            RestartSec = "5s";
+          };
+        };
         services.prometheus.exporters.postgres = {
           enable = true;
           runAsLocalSuperUser = true;

@@ -36,7 +36,7 @@
           "git.ani.llc".extraConfig = "reverse_proxy forgejo.kn:3000";
           "immich.ani.llc".extraConfig = "reverse_proxy immich.kn:2283";
           "multica.ani.llc".extraConfig = "reverse_proxy multica.kn:3000";
-          "llm.ani.llc".extraConfig = "reverse_proxy new-api.kn:3000";
+          "llm.ani.llc".extraConfig = "reverse_proxy new-api.kn:3001";
           "sns.ani.llc".extraConfig = "reverse_proxy sns.kn:3008";
           "cache.ani.llc".extraConfig = "reverse_proxy harmonia.kn:5000";
           "nixbot.ani.llc".extraConfig = "reverse_proxy nixbot.kn:80";
