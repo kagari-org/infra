@@ -56,7 +56,7 @@
           partOf = [ "postgresql.service" ];
         };
         virtualisation.oci-containers.containers.new-api = {
-          image = "docker.io/calciumion/new-api:v1.0.0-rc.49";
+          image = "docker.io/calciumion/new-api:v1.0.0-rc.53";
           cmd = [ "--log-dir" "/app/logs" ];
           environment = {
             TZ = "Asia/Shanghai";

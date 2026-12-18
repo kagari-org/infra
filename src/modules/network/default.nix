@@ -1,7 +1,7 @@
 { config, lib, withSystem, ... }: let
   inherit (config) infra;
   # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
-  slot = "b";
+  slot = "a";
   updating = false;
 in {
   infra.metrics = lib.concatMap (node:
@@ -178,7 +178,7 @@ in {
           email = "void@anil.lc";
           package = pkgs.caddy.withPlugins {
             plugins = [ "github.com/caddy-dns/cloudflare@v0.2.4" ];
-            hash = "sha256-5a5cpFl90pEWt0lUC4ZJQ7g+1//ZvsRhee64Dt9vh5o=";
+            hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
           };
           environmentFile = config.sops.secrets.caddy-env.path;
           virtualHosts = lib.mkMerge [
@@ -232,6 +232,7 @@ in {
             ipv6 table igp_b;
             protocol device {}
             protocol kernel kernel6 {
+                persist;
                 ipv6 {
                     import all;
                     export all;
