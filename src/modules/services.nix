@@ -244,7 +244,7 @@
               linkConfig.MTUBytes = 1280;
               routes = [
                 {
-                  Destination = "${node.ula-prefix}/64";
+                  Destination = "${node.ula-prefix}/16";
                   Gateway = "fe80::1";
                   GatewayOnLink = true;
                 }
@@ -396,7 +396,7 @@
               for f in /run/svc-net/*; do
                 case "$all" in *" ''${f##*/} "*) ;; *) rm -f "$f" ;; esac
               done
-              rm -f /run/namae.d/*.toml /run/bird-services.d/*.conf
+              rm -f /run/namae.d/svc-*.toml /run/bird-services.d/*.conf
 
               for s in $spec; do
                 name=''${s%%:*}
@@ -407,7 +407,7 @@
                 fi
                 a=$(cat "$addr")
                 printf '[[records]]\nname = "%s"\ntype = "AAAA"\nvalue = "%s"\n' \
-                  "$name" "$a" > "/run/namae.d/$name.toml"
+                  "$name" "$a" > "/run/namae.d/svc-$name.toml"
                 printf 'protocol static svc_%s_a {\n  ipv6 { table igp_a; };\n  route %s/128 via fe80::2 dev "svc-%s";\n}\n' \
                   "''${name//-/_}" "$a" "''${s#*:}" > "/run/bird-services.d/$name.conf"
                 printf 'protocol static svc_%s_b {\n  ipv6 { table igp_b; };\n  route %s/128 via fe80::2 dev "svc-%s";\n}\n' \

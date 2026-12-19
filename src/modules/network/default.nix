@@ -112,7 +112,7 @@ in {
                 |> lib.attrValues
                 |> lib.map (x: "wss://${x.cryonet.bootstrap}:16808")
                 |> lib.concatStringsSep ",";
-              CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/64";
+              CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/16";
               CTL_PATH = "/run/cryonet-a/cryonet-a.ctl";
               INTERFACE_PREFIX = "ca";
               LISTEN = "0.0.0.0:2333";
@@ -141,7 +141,7 @@ in {
                 |> lib.attrValues
                 |> lib.map (x: "wss://${x.cryonet.bootstrap}:16809")
                 |> lib.concatStringsSep ",";
-              CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/64";
+              CANDIDATE_FILTER_PREFIXES = "${node.ula-prefix}/16";
               CTL_PATH = "/run/cryonet-b/cryonet-b.ctl";
               INTERFACE_PREFIX = "cb";
               LISTEN = "0.0.0.0:2334";
@@ -251,7 +251,7 @@ in {
                 ipv6 {
                   table igp_a;
                   import filter {
-                    if net ~ [ ${node.ula-prefix}/64+ ] then accept;
+                    if net ~ [ ${node.ula-prefix}/16+ ] then accept;
                     reject;
                   };
                 };
@@ -278,7 +278,7 @@ in {
                 ipv6 {
                   table igp_b;
                   import filter {
-                    if net ~ [ ${node.ula-prefix}/64+ ] then accept;
+                    if net ~ [ ${node.ula-prefix}/16+ ] then accept;
                     reject;
                   };
                 };
