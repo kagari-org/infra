@@ -14,17 +14,23 @@
         sopsFile = ./secrets.yaml;
         restartUnits = [ "container@clinal.service" ];
       };
+      sops.secrets.clinal-dokploy-token = {
+        sopsFile = ./secrets.yaml;
+        restartUnits = [ "container@clinal.service" ];
+      };
 
       infra.services.clinal = {
         metrics = [ { name = "postgres"; port = 9187; } ];
         allow = [
           { domain = "pve.kn"; port = 2222; }
           { domain = "shtu.kn"; }
+          { domain = "dokploy.kn"; port = 80; }
         ];
         flags = [ "--system-call-filter=seccomp" "--system-call-filter=bpf" ];
         mounts."/run/secrets" = { };
         config = { pkgs, ... }@args: {
-          imports = modules "multica";
+          imports = (modules "multica") ++ (modules "dokploy");
+          infra.dokploy.secretFile = config.sops.secrets.clinal-dokploy-token.path;
 
           environment.systemPackages = [ args.config.services.multica.package.cli ];
 
@@ -81,7 +87,7 @@
             wants = [ "network-online.target" "podman.socket" "postgresql-setup.service" "clinal-multica-login.service" ];
             after = [ "network-online.target" "podman.socket" "postgresql-setup.service" "clinal-multica-login.service" ];
             requires = [ "postgresql-setup.service" ];
-            path = [ pkgs.nix pkgs.git pkgs.bashInteractive args.config.services.multica.package.cli ];
+            path = [ pkgs.nix pkgs.git pkgs.bashInteractive args.config.services.multica.package.cli args.config.infra.dokploy.package ];
             environment = {
               GIT_TERMINAL_PROMPT = "0";
               PORT = "80";

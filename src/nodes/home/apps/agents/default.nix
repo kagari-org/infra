@@ -23,11 +23,17 @@
           sopsFile = ./secrets.yaml;
           restartUnits = map (name: "container@${name}.service") (lib.attrNames config.infra.agents);
         };
+        sops.secrets.agents-dokploy-token = {
+          sopsFile = ./secrets.yaml;
+          restartUnits = map (name: "container@${name}.service") (lib.attrNames config.infra.agents);
+        };
 
         infra.services = lib.mapAttrs (_: agent: {
+          allow = [ { domain = "dokploy.kn"; port = 80; } ];
           mounts."/run/secrets" = { };
-          config = { config, pkgs, ... }: {
-            imports = (modules "multica") ++ agent.modules;
+          config = { pkgs, ... }@args: {
+            imports = (modules "multica") ++ (modules "dokploy") ++ agent.modules;
+            infra.dokploy.secretFile = config.sops.secrets.agents-dokploy-token.path;
             nix = {
               nixPath = [ "nixpkgs=${pkgs.path}" ];
               registry.p.to = {
@@ -37,7 +43,7 @@
               settings.experimental-features = [ "nix-command" "flakes" ];
             };
             environment.systemPackages = [
-              config.services.multica.package.cli
+              args.config.services.multica.package.cli
               pkgs.git
               pkgs.gh
               pkgs.jq
@@ -64,7 +70,7 @@
               wants = [ "network-online.target" ];
               after = [ "network-online.target" ];
               startLimitIntervalSec = 0;
-              path = [ config.services.multica.package.cli pkgs.git pkgs.gh pkgs.omp ];
+              path = [ args.config.services.multica.package.cli pkgs.git pkgs.gh pkgs.omp ];
               serviceConfig = {
                 Restart = "always";
                 RestartSec = 10;
