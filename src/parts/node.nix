@@ -2,7 +2,7 @@
   cfg = config.infra;
 in {
   options.infra.nodes = lib.mkOption {
-    type = with lib.types; attrsOf (submodule ({ config, name, ... }: {
+    type = with lib.types; attrsOf (submodule ({ name, ... }: {
       options.address = lib.mkOption {
         type = str;
         description = "address";
@@ -12,6 +12,11 @@ in {
         type = listOf str;
         description = "sshOpts";
         default = [];
+      };
+      options.system = lib.mkOption {
+        type = lib.types.str;
+        description = "NixOS system architecture";
+        default = "x86_64-linux";
       };
       options.modules = lib.mkOption {
         type = listOf raw;
@@ -52,31 +57,30 @@ in {
           description = "table";
           default = 233;
         };
-        /* pod-bypass-cidr = lib.mkOption {
-          type = str;
-          description = "pod bypass cidr";
-          default = "10.42.128.0/17";
-        }; */
       };
     }));
     description = "nixos definition";
   };
-  config.flake = withSystem "x86_64-linux" ({ inputs', system, ... }: {
+  config.flake = {
     nixosConfigurations = cfg.nodes
-      |> lib.mapAttrs (name: node: inputs.nixpkgs.lib.nixosSystem {
-        inherit system;
-        inherit (node) modules;
-        specialArgs = {
-          inherit name node;
-          inherit (cfg) nodes metrics;
-        };
-      });
+      |> lib.mapAttrs (name: node:
+        withSystem node.system ({ inputs', system, ... }:
+          inputs.nixpkgs.lib.nixosSystem {
+            inherit system;
+            inherit (node) modules;
+            specialArgs = {
+              inherit name node;
+              inherit (cfg) nodes metrics;
+              inputs' = inputs';
+            };
+          }));
     deploy.nodes = cfg.nodes
-      |> lib.mapAttrs (name: value: {
-        sshUser = "root";
-        hostname = value.address;
-        profiles.system.path = inputs'.deploy.lib.activate.nixos self.nixosConfigurations.${name};
-        inherit (value) sshOpts;
-      });
-  });
+      |> lib.mapAttrs (name: node:
+        withSystem node.system ({ inputs', ... }: {
+          sshUser = "root";
+          hostname = node.address;
+          profiles.system.path = inputs'.deploy.lib.activate.nixos self.nixosConfigurations.${name};
+          inherit (node) sshOpts;
+        }));
+  };
 }

@@ -1,7 +1,7 @@
-{ withSystem, ... }: {
+{
   infra.modules = [{
     type = "turn";
-    module = withSystem "x86_64-linux" ({ inputs', ... }: { config, ... }: {
+    module = { inputs', config, ... }: {
       infra.services.kagi = {
         filter = false;
         config = { pkgs, ... }: {
@@ -42,6 +42,6 @@
           };
         };
       };
-    });
+    };
   }];
 }

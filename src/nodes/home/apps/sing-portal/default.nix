@@ -1,7 +1,7 @@
-{ inputs, ... }: {
+{
   infra.modules = [{
     type = "home";
-    module = { lib, nodes, config, ... }: {
+    module = { inputs', lib, nodes, config, ... }: {
       networking.nftables.tables.nixos-fw.content = lib.mkAfter ''
         chain sing-portal-output {
           type route hook output priority mangle; policy accept;
@@ -17,7 +17,7 @@
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
-        path = [ inputs.sing-portal.packages.x86_64-linux.default ];
+        path = [ inputs'.sing-portal.packages.default ];
         script = ''
           exec sing-portal-server \
             --listen [::]:3015 \

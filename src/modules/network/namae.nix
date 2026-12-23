@@ -1,7 +1,7 @@
-{ withSystem, ... }: {
+{
   infra.modules = [ {
     type = "nixos";
-    module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, ... }: {
+    module = { inputs', config, pkgs, lib, ... }: {
       options.services.namae.records = lib.mkOption {
         type = with lib.types; listOf (submodule {
           options.name = lib.mkOption {
@@ -93,6 +93,6 @@
           '';
         };
       };
-    });
+    };
   } ];
 }

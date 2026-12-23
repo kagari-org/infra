@@ -1,7 +1,7 @@
-{ withSystem, ... }: {
+{
   infra.modules = [ {
     type = "nixos";
-    module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, nodes, ... }: let
+    module = { inputs', config, pkgs, lib, node, name, nodes, ... }: let
       template = pkgs.writeText "sing-box-template.json" (lib.generators.toJSON {} {
         experimental.clash_api.external_controller = "127.0.0.1:9090";
         ntp = {
@@ -211,6 +211,6 @@
           };
         };
       };
-    });
+    };
   } ];
 }

@@ -1,7 +1,7 @@
-{ withSystem, ... }: {
+{
   infra.modules = [{
     type = "home";
-    module = withSystem "x86_64-linux" ({ inputs', ... }: {
+    module = { inputs', ... }: {
       infra.services.sns = {
         config = { ... }: {
           networking.firewall.allowedTCPPorts = [ 3008 ];
@@ -27,6 +27,6 @@
           };
         };
       };
-    });
+    };
   }];
 }

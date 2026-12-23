@@ -1,7 +1,7 @@
 { inputs, ... }: {
   infra.modules = [{
     type = "home";
-    module = { config, lib, ... }: {
+    module = { config, ... }: {
       infra.services.pve = {
         nixpkgs = inputs.proxmox-nixos.inputs.nixpkgs-stable.outPath;
         devices = [
@@ -25,7 +25,6 @@
         };
         config = { lib, ... }: {
           imports = [ inputs.proxmox-nixos.nixosModules.proxmox-ve ];
-          nixpkgs.hostPlatform = lib.mkForce { system = "x86_64-linux"; };
           nixpkgs.overlays = [ inputs.proxmox-nixos.overlays.x86_64-linux ];
 
           networking.hostName = "proxmox";

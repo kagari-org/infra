@@ -1,7 +1,7 @@
-{ inputs, ... }: {
+{
   infra.modules = [{
     type = "home";
-    module = { config, ... }: {
+    module = { inputs', config, ... }: {
       sops.secrets.qqnt-2-env = {
         sopsFile = ./secrets.yaml;
         restartUnits = [ "container@qqnt-2.service" ];
@@ -28,7 +28,7 @@
               StateDirectory = "qqnt";
               LoadCredential = [ "qqnt-bridge-env:${config.sops.secrets.qqnt-2-env.path}" ];
               ExecStartPre = "${pkgs.coreutils}/bin/install -Dm 0600 /run/credentials/qqnt.service/qqnt-bridge-env /var/lib/qqnt/qqnt-bridge.env";
-              ExecStart = "${inputs.crossgram-qqnt.packages.x86_64-linux.qqnt}/bin/qqnt /var/lib/qqnt 99 5900 80 \"\" qqnt-bridge.env";
+              ExecStart = "${inputs'.crossgram-qqnt.packages.qqnt}/bin/qqnt /var/lib/qqnt 99 5900 80 \"\" qqnt-bridge.env";
               Restart = "always";
               RestartSec = 3;
               KillMode = "control-group";

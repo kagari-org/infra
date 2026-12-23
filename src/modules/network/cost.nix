@@ -1,7 +1,7 @@
-{ withSystem, ... }: {
+{
   infra.modules = [ {
     type = "nixos";
-    module = withSystem "x86_64-linux" (_: { pkgs, ... }: {
+    module = { pkgs, ... }: {
       systemd.tmpfiles.rules = [
         "d /run/mesh-cost.d 0755 root root -"
         "f /run/mesh-cost.d/a.conf 0644 root root -"
@@ -52,6 +52,6 @@
           RandomizedDelaySec = "2min";
         };
       };
-    });
+    };
   } ];
 }

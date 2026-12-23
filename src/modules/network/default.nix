@@ -1,4 +1,4 @@
-{ config, lib, withSystem, ... }: let
+{ config, lib, ... }: let
   inherit (config) infra;
   # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
   slot = "a";
@@ -15,7 +15,7 @@ in {
   infra.modules = [
     {
       type = "nixos";
-      module = withSystem "x86_64-linux" ({ inputs', ... }: { config, pkgs, lib, node, name, ... }: {
+      module = { inputs', config, pkgs, lib, node, name, ... }: {
         networking.useNetworkd = true;
         networking.resolvconf.enable = false;
         networking.nameservers = node.dns;
@@ -302,7 +302,7 @@ in {
             include "/run/bird-services.d/*.conf";
           '';
         };
-      });
+      };
     }
   ];
 }
