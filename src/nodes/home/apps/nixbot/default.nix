@@ -50,6 +50,7 @@
 
             services.nixbot = {
               enable = true;
+              buildSystems = ["x86_64-linux" "aarch64-linux" "riscv32-linux" "riscv64-linux"];
               domain = "nixbot.ani.llc";
               useHTTPS = true;
               outputsPath = "/var/www/nixbot/nix-outputs/";
