@@ -1,4 +1,4 @@
-{inputs, ...}: {
+{...}: {
   infra.modules = [
     {
       type = "home";
@@ -17,14 +17,6 @@
           ];
           mounts."/run/secrets" = {};
           config = {pkgs, ...}: {
-            nix = {
-              nixPath = ["nixpkgs=${inputs.nixpkgs}"];
-              registry.p.flake = inputs.nixpkgs;
-              extraOptions = ''
-                experimental-features = nix-command flakes
-              '';
-            };
-
             networking.firewall.allowedTCPPorts = [80 9113];
             systemd.services.nginx.serviceConfig.LoadCredential = [
               "dsh-basic-auth:${config.sops.secrets.dsh-basic-auth.path}"

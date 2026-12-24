@@ -1,4 +1,4 @@
-{
+{modules, ...}: {
   infra.modules = [
     {
       type = "nixos";
@@ -286,7 +286,7 @@
                   pkgs,
                   ...
                 }: {
-                  imports = [svc.config];
+                  imports = [svc.config] ++ (modules "nix");
                   nixpkgs.pkgs =
                     if svc.nixpkgs == null
                     then hostPkgs

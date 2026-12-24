@@ -46,14 +46,6 @@
               config = {pkgs, ...} @ args: {
                 imports = (modules "multica") ++ (modules "dokploy") ++ agent.modules;
                 infra.dokploy.secretFile = config.sops.secrets.agents-dokploy-token.path;
-                nix = {
-                  nixPath = ["nixpkgs=${pkgs.path}"];
-                  registry.p.to = {
-                    type = "path";
-                    path = "${pkgs.path}";
-                  };
-                  settings.experimental-features = ["nix-command" "flakes"];
-                };
                 environment.systemPackages = [
                   args.config.services.multica.package.cli
                   pkgs.git

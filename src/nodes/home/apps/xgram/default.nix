@@ -1,4 +1,4 @@
-{inputs, ...}: {
+{...}: {
   infra.modules = [
     {
       type = "home";
@@ -12,14 +12,6 @@
           filter = false;
           mounts."/run/secrets" = {};
           config = {pkgs, ...}: {
-            nix = {
-              nixPath = ["nixpkgs=${inputs.nixpkgs}"];
-              registry.p.flake = inputs.nixpkgs;
-              extraOptions = ''
-                experimental-features = nix-command flakes
-              '';
-            };
-
             networking.firewall.allowedTCPPorts = [80 4430];
             boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 0;
 

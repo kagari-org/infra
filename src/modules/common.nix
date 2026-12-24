@@ -2,6 +2,7 @@
   inputs,
   config,
   lib,
+  modules,
   ...
 }: {
   infra.metrics =
@@ -20,7 +21,9 @@
         name,
         ...
       }: {
-        imports = [inputs.sops-nix.nixosModules.sops];
+        imports =
+          (modules "nix")
+          ++ [inputs.sops-nix.nixosModules.sops];
         system.stateVersion = "25.05";
         # keeps secret generations for bind mounts of nixos containers
         sops.keepGenerations = 0;
@@ -30,13 +33,6 @@
         services.prometheus.exporters.node = {
           enable = true;
           port = 9101;
-        };
-        nix = {
-          nixPath = ["nixpkgs=${inputs.nixpkgs}"];
-          registry.p.flake = inputs.nixpkgs;
-          extraOptions = ''
-            experimental-features = nix-command flakes
-          '';
         };
         users = {
           mutableUsers = false;

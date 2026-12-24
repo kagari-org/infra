@@ -1,8 +1,4 @@
-{
-  inputs,
-  modules,
-  ...
-}: {
+{modules, ...}: {
   infra.modules = [
     {
       type = "home";
@@ -53,14 +49,6 @@
             infra.dokploy.secretFile = config.sops.secrets.clinal-dokploy-token.path;
 
             environment.systemPackages = [args.config.services.multica.package.cli];
-
-            nix = {
-              nixPath = ["nixpkgs=${inputs.nixpkgs}"];
-              registry.p.flake = inputs.nixpkgs;
-              extraOptions = ''
-                experimental-features = nix-command flakes
-              '';
-            };
 
             networking.firewall.allowedTCPPorts = [80 9187];
             boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 0;
