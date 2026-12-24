@@ -14,6 +14,7 @@
           ];
           boot.initrd.availableKernelModules = ["xhci_pci" "ahci" "nvme" "usbhid" "usb_storage" "sd_mod"];
           boot.kernelModules = ["kvm-intel" "br_netfilter"];
+          boot.binfmt.emulatedSystems = ["aarch64-linux" "riscv32-linux" "riscv64-linux"];
           boot.loader.systemd-boot.enable = true;
           boot.loader.efi.canTouchEfiVariables = true;
           boot.swraid = {

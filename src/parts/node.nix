@@ -69,6 +69,13 @@ in {
       }));
     description = "nixos definition";
   };
+  config.perSystem = {system, ...}: {
+    checks =
+      cfg.nodes
+      |> lib.filterAttrs (_: node: node.system == system)
+      |> lib.mapAttrs' (name: _:
+        lib.nameValuePair name self.nixosConfigurations.${name}.config.system.build.toplevel);
+  };
   config.flake = {
     nixosConfigurations =
       cfg.nodes

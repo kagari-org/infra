@@ -29,7 +29,7 @@
         inputs.git-hooks-nix.flakeModule
         (import-tree ./src)
       ];
-      systems = ["x86_64-linux"];
+      systems = ["x86_64-linux" "aarch64-linux"];
       transposition.lib = {};
       debug = true;
       perSystem = {
