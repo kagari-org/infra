@@ -16,7 +16,7 @@ stdenv.mkDerivation {
     hash = "sha256-G4maFLxiNdIVBSnacW7FgLvHHSmN55ohsxUgvYnzGyI=";
   };
 
-  nativeBuildInputs = [ makeWrapper ];
+  nativeBuildInputs = [makeWrapper];
 
   dontBuild = true;
 
@@ -31,7 +31,7 @@ stdenv.mkDerivation {
 
     mkdir -p $out/lib/genai2openai
     cp -r main.py utility $out/lib/genai2openai/
-    makeWrapper ${python3.withPackages (ps: with ps; [ flask flask-cors pycryptodome rich requests ])}/bin/python \
+    makeWrapper ${python3.withPackages (ps: with ps; [flask flask-cors pycryptodome rich requests])}/bin/python \
       $out/bin/genai2openai \
       --add-flags "$out/lib/genai2openai/main.py"
 

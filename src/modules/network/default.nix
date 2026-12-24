@@ -1,21 +1,52 @@
-{ config, lib, ... }: let
+{
+  config,
+  lib,
+  ...
+}: let
   inherit (config) infra;
   # cryonet update: update inactive input, updating = true, deploy, switch slot, deploy, updating = false, deploy.
   slot = "a";
   updating = false;
 in {
   infra.metrics = lib.concatMap (node:
-    lib.optional (node.cryonet.bootstrap != null) { inherit (node) address; name = "caddy"; port = 9180; }
+    lib.optional (node.cryonet.bootstrap != null) {
+      inherit (node) address;
+      name = "caddy";
+      port = 9180;
+    }
     ++ [
-      { inherit (node) address; name = "bird"; port = 9324; }
-      { inherit (node) address; name = "namae"; port = 9300; }
-      { inherit (node) address; name = "cryonet"; port = if slot == "a" then 9301 else 9302; }
+      {
+        inherit (node) address;
+        name = "bird";
+        port = 9324;
+      }
+      {
+        inherit (node) address;
+        name = "namae";
+        port = 9300;
+      }
+      {
+        inherit (node) address;
+        name = "cryonet";
+        port =
+          if slot == "a"
+          then 9301
+          else 9302;
+      }
     ]) (lib.attrValues infra.nodes);
 
   infra.modules = [
     {
       type = "nixos";
-      module = { inputs', config, pkgs, lib, node, name, ... }: {
+      module = {
+        inputs',
+        config,
+        pkgs,
+        lib,
+        node,
+        name,
+        ...
+      }: {
         networking.useNetworkd = true;
         networking.resolvconf.enable = false;
         networking.nameservers = node.dns;
@@ -34,7 +65,10 @@ in {
         # https://github.com/NixOS/nixpkgs/issues/69414
         systemd.network.networks."80-container-ve".enable = false;
         systemd.network.networks."40-container-ve" = {
-          matchConfig = { Kind = "veth"; Name = "ve-*"; };
+          matchConfig = {
+            Kind = "veth";
+            Name = "ve-*";
+          };
           linkConfig.RequiredForOnline = false;
           networkConfig = {
             DHCP = "no";
@@ -46,7 +80,7 @@ in {
         networking.nftables.enable = true;
         networking.nftables.checkRuleset = false;
         networking.firewall.checkReversePath = false;
-        networking.firewall.trustedInterfaces = [ "ca*" "cb*" ];
+        networking.firewall.trustedInterfaces = ["ca*" "cb*"];
         networking.getaddrinfo.precedence."::ffff:0:0/96" = 100;
 
         boot.kernel.sysctl = {
@@ -68,8 +102,8 @@ in {
             type route hook output priority mangle; policy accept;
             socket cgroupv2 level 1 "cryonet.slice" add @cryonet-ports { udp sport }
             ${lib.optionalString node.singbox.enable ''
-              socket cgroupv2 level 1 "cryonet.slice" ct mark set ${toString node.singbox.direct}
-            ''}
+            socket cgroupv2 level 1 "cryonet.slice" ct mark set ${toString node.singbox.direct}
+          ''}
           }
         '';
         networking.firewall.extraInputRules = ''
@@ -86,11 +120,18 @@ in {
 
         sops.secrets.cryonet-env = {
           sopsFile = ./secrets.yaml;
-          restartUnits = if updating then [ "cryonet-a.service" "cryonet-b.service" ] else [ "cryonet-${slot}.service" ];
+          restartUnits =
+            if updating
+            then ["cryonet-a.service" "cryonet-b.service"]
+            else ["cryonet-${slot}.service"];
         };
-        systemd.slices.cryonet.wantedBy = [ "nftables.service" ];
+        systemd.slices.cryonet.wantedBy = ["nftables.service"];
         environment.systemPackages = [
-          (if slot == "a" then inputs'.cryonet-a.packages.default else inputs'.cryonet-b.packages.default)
+          (
+            if slot == "a"
+            then inputs'.cryonet-a.packages.default
+            else inputs'.cryonet-b.packages.default
+          )
           (pkgs.writeShellScriptBin "cryoc-a" ''
             CTL_PATH=/run/cryonet-a/cryonet-a.ctl exec ${inputs'.cryonet-a.packages.default}/bin/cryoc "$@"
           '')
@@ -98,16 +139,20 @@ in {
             CTL_PATH=/run/cryonet-b/cryonet-b.ctl exec ${inputs'.cryonet-b.packages.default}/bin/cryoc "$@"
           '')
         ];
-        environment.variables.CTL_PATH = if slot == "a" then "/run/cryonet-a/cryonet-a.ctl" else "/run/cryonet-b/cryonet-b.ctl";
+        environment.variables.CTL_PATH =
+          if slot == "a"
+          then "/run/cryonet-a/cryonet-a.ctl"
+          else "/run/cryonet-b/cryonet-b.ctl";
         systemd.services = {
           cryonet-a = {
             enable = slot == "a" || updating;
-            wantedBy = [ "multi-user.target" ];
-            after = [ "network.target" ];
+            wantedBy = ["multi-user.target"];
+            after = ["network.target"];
             environment = {
               NODE_NAME = name;
               IPV6_PREFIX = "${node.ula-prefix}/64";
-              SERVERS = infra.nodes
+              SERVERS =
+                infra.nodes
                 |> lib.filterAttrs (n: x: n != name && x.cryonet.bootstrap != null)
                 |> lib.attrValues
                 |> lib.map (x: "wss://${x.cryonet.bootstrap}:16808")
@@ -131,12 +176,13 @@ in {
           };
           cryonet-b = {
             enable = slot == "b" || updating;
-            wantedBy = [ "multi-user.target" ];
-            after = [ "network.target" ];
+            wantedBy = ["multi-user.target"];
+            after = ["network.target"];
             environment = {
               NODE_NAME = name;
               IPV6_PREFIX = "${node.ula-prefix}/64";
-              SERVERS = infra.nodes
+              SERVERS =
+                infra.nodes
                 |> lib.filterAttrs (n: x: n != name && x.cryonet.bootstrap != null)
                 |> lib.attrValues
                 |> lib.map (x: "wss://${x.cryonet.bootstrap}:16809")
@@ -159,25 +205,25 @@ in {
             };
           };
           bird = {
-            wants = [ "network-online.target" ];
-            after = [ "network-online.target" ];
+            wants = ["network-online.target"];
+            after = ["network-online.target"];
             startLimitIntervalSec = 0;
             serviceConfig.RestartSec = "5s";
           };
         };
 
-        networking.firewall.allowedTCPPorts = lib.mkIf (node.cryonet.bootstrap != null) [ 16808 16809 ];
+        networking.firewall.allowedTCPPorts = lib.mkIf (node.cryonet.bootstrap != null) [16808 16809];
         sops.secrets.caddy-env = lib.mkIf (node.cryonet.bootstrap != null) {
           sopsFile = ./secrets.yaml;
           owner = "caddy";
           group = "caddy";
-          restartUnits = [ "caddy.service" ];
+          restartUnits = ["caddy.service"];
         };
         services.caddy = lib.mkIf (node.cryonet.bootstrap != null) {
           enable = true;
           email = "void@anil.lc";
           package = pkgs.caddy.withPlugins {
-            plugins = [ "github.com/caddy-dns/cloudflare@v0.2.4" ];
+            plugins = ["github.com/caddy-dns/cloudflare@v0.2.4"];
             hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
           };
           environmentFile = config.sops.secrets.caddy-env.path;

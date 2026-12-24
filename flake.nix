@@ -16,22 +16,35 @@
   inputs.crossgram-qqnt.url = "github:xuuuuan/crossgram-qqnt";
   inputs.nix-dokploy.url = "github:el-kurto/nix-dokploy";
 
-  outputs = inputs@{
-    self, nixpkgs, flake-parts, import-tree, ...
-  }: flake-parts.lib.mkFlake { inherit inputs; } {
-    imports = [ (import-tree ./src) ];
-    systems = [ "x86_64-linux" ];
-    transposition.lib = {};
-    debug = true;
-    perSystem = { config, pkgs, inputs', ... }: {
-      devShells.default = pkgs.mkShell {
-        nativeBuildInputs = with pkgs; [
-          sops age ssh-to-age nvfetcher
-          openssl
-          inputs'.deploy.packages.default
-          inputs'.sops-nix.packages.default
-        ];
+  outputs = inputs @ {
+    self,
+    nixpkgs,
+    flake-parts,
+    import-tree,
+    ...
+  }:
+    flake-parts.lib.mkFlake {inherit inputs;} {
+      imports = [(import-tree ./src)];
+      systems = ["x86_64-linux"];
+      transposition.lib = {};
+      debug = true;
+      perSystem = {
+        config,
+        pkgs,
+        inputs',
+        ...
+      }: {
+        devShells.default = pkgs.mkShell {
+          nativeBuildInputs = with pkgs; [
+            sops
+            age
+            ssh-to-age
+            nvfetcher
+            openssl
+            inputs'.deploy.packages.default
+            inputs'.sops-nix.packages.default
+          ];
+        };
       };
     };
-  };
 }
