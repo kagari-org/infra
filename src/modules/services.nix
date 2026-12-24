@@ -134,11 +134,12 @@
               services.${name}.allow
               |> lib.flatten) (lib.attrNames services)
             ++ lib.concatMap (name: let
-              jobs = map (m:
-                if m.name == null
-                then name
-                else "${name}-${m.name}")
-              services.${name}.metrics;
+              jobs =
+                map (m:
+                  if m.name == null
+                  then name
+                  else "${name}-${m.name}")
+                services.${name}.metrics;
             in
               lib.optional (lib.length jobs != lib.length (lib.unique jobs)) {
                 assertion = false;
@@ -165,11 +166,11 @@
               c = cname name filtered.${name};
             in
               lib.concatStrings (lib.imap0 (idx: rule:
-                lib.optionalString (rule.domain != null) ''
-                  set ${set-name c idx "v4"} { type ipv4_addr; }
-                  set ${set-name c idx "v6"} { type ipv6_addr; }
-                '')
-              filtered.${name}.allow);
+                  lib.optionalString (rule.domain != null) ''
+                    set ${set-name c idx "v4"} { type ipv4_addr; }
+                    set ${set-name c idx "v6"} { type ipv6_addr; }
+                  '')
+                filtered.${name}.allow);
             service-rules = name: let
               c = cname name filtered.${name};
               line = idx: rule:
@@ -250,96 +251,97 @@
             };
           };
 
-          containers = lib.mapAttrs' (name: svc: let
-            c =
-              if svc.container != ""
-              then svc.container
-              else name;
-            hostPkgs = pkgs;
-          in
-            lib.nameValuePair c {
-              autoStart = true;
-              privateNetwork = true;
-              extraVeths."svc-${c}" = {};
-              extraFlags = svc.flags;
-              nixpkgs =
-                if svc.nixpkgs != null
-                then svc.nixpkgs
-                else pkgs.path;
-              allowedDevices =
-                [
-                  {
-                    node = "/dev/net/tun";
-                    modifier = "rw";
-                  }
-                ]
-                ++ map (node: {
-                  inherit node;
-                  modifier = "rwm";
-                })
-                svc.devices;
-              bindMounts = {"/run/svc-net" = {};} // svc.mounts;
-              config = {
-                lib,
-                pkgs,
-                ...
-              }: {
-                imports = [svc.config];
-                nixpkgs.pkgs =
-                  if svc.nixpkgs == null
-                  then hostPkgs
-                  else import svc.nixpkgs {system = node.system;};
-                system.stateVersion = lib.mkDefault "25.11";
-                networking.getaddrinfo.precedence."::ffff:0:0/96" = 100;
-                networking.useNetworkd = true;
-                networking.resolvconf.enable = false;
-                services.resolved.enable = false;
-                systemd.globalEnvironment.NIX_REMOTE = "daemon";
-                environment.sessionVariables.NIX_REMOTE = "daemon";
-                environment.variables.NIX_REMOTE = "daemon";
-                environment.etc."resolv.conf".text = ''
-                  nameserver 192.0.2.53
-                  search kn
-                '';
-                services.prometheus.exporters.node = {
-                  enable = true;
-                  port = 9101;
-                  extraFlags = ["--collector.disable-defaults"];
-                  enabledCollectors = ["systemd" "processes" "filesystem" "netdev"];
-                };
-                networking.firewall.allowedTCPPorts = [9101];
-                systemd.network.networks."40-svc-${c}" = {
-                  matchConfig.Name = "svc-${c}";
-                  address = ["fe80::2/64"];
-                  networkConfig = {
-                    KeepConfiguration = "static";
-                    IPv6AcceptRA = false;
-                  };
-                  linkConfig.MTUBytes = 1280;
-                  routes = [
+          containers =
+            lib.mapAttrs' (name: svc: let
+              c =
+                if svc.container != ""
+                then svc.container
+                else name;
+              hostPkgs = pkgs;
+            in
+              lib.nameValuePair c {
+                autoStart = true;
+                privateNetwork = true;
+                extraVeths."svc-${c}" = {};
+                extraFlags = svc.flags;
+                nixpkgs =
+                  if svc.nixpkgs != null
+                  then svc.nixpkgs
+                  else pkgs.path;
+                allowedDevices =
+                  [
                     {
-                      Destination = "${node.ula-prefix}/16";
-                      Gateway = "fe80::1";
-                      GatewayOnLink = true;
+                      node = "/dev/net/tun";
+                      modifier = "rw";
                     }
-                  ];
-                };
-                systemd.services.svc-addr = {
-                  wantedBy = ["multi-user.target"];
-                  after = ["systemd-networkd.service"];
-                  wants = ["systemd-networkd.service"];
-                  path = [pkgs.coreutils pkgs.iproute2];
-                  serviceConfig = {
-                    Type = "oneshot";
-                    RemainAfterExit = true;
-                  };
-                  script = ''
-                    ip -6 addr replace "$(cat /run/svc-net/${name})"/128 dev svc-${c}
+                  ]
+                  ++ map (node: {
+                    inherit node;
+                    modifier = "rwm";
+                  })
+                  svc.devices;
+                bindMounts = {"/run/svc-net" = {};} // svc.mounts;
+                config = {
+                  lib,
+                  pkgs,
+                  ...
+                }: {
+                  imports = [svc.config];
+                  nixpkgs.pkgs =
+                    if svc.nixpkgs == null
+                    then hostPkgs
+                    else import svc.nixpkgs {system = node.system;};
+                  system.stateVersion = lib.mkDefault "25.11";
+                  networking.getaddrinfo.precedence."::ffff:0:0/96" = 100;
+                  networking.useNetworkd = true;
+                  networking.resolvconf.enable = false;
+                  services.resolved.enable = false;
+                  systemd.globalEnvironment.NIX_REMOTE = "daemon";
+                  environment.sessionVariables.NIX_REMOTE = "daemon";
+                  environment.variables.NIX_REMOTE = "daemon";
+                  environment.etc."resolv.conf".text = ''
+                    nameserver 192.0.2.53
+                    search kn
                   '';
+                  services.prometheus.exporters.node = {
+                    enable = true;
+                    port = 9101;
+                    extraFlags = ["--collector.disable-defaults"];
+                    enabledCollectors = ["systemd" "processes" "filesystem" "netdev"];
+                  };
+                  networking.firewall.allowedTCPPorts = [9101];
+                  systemd.network.networks."40-svc-${c}" = {
+                    matchConfig.Name = "svc-${c}";
+                    address = ["fe80::2/64"];
+                    networkConfig = {
+                      KeepConfiguration = "static";
+                      IPv6AcceptRA = false;
+                    };
+                    linkConfig.MTUBytes = 1280;
+                    routes = [
+                      {
+                        Destination = "${node.ula-prefix}/16";
+                        Gateway = "fe80::1";
+                        GatewayOnLink = true;
+                      }
+                    ];
+                  };
+                  systemd.services.svc-addr = {
+                    wantedBy = ["multi-user.target"];
+                    after = ["systemd-networkd.service"];
+                    wants = ["systemd-networkd.service"];
+                    path = [pkgs.coreutils pkgs.iproute2];
+                    serviceConfig = {
+                      Type = "oneshot";
+                      RemainAfterExit = true;
+                    };
+                    script = ''
+                      ip -6 addr replace "$(cat /run/svc-net/${name})"/128 dev svc-${c}
+                    '';
+                  };
                 };
-              };
-            })
-          config.infra.services;
+              })
+            config.infra.services;
 
           systemd.services = let
             services = config.infra.services;
@@ -366,78 +368,78 @@
           in
             lib.mkMerge [
               (lib.mapAttrs' (name: svc: let
-                c = cname name svc;
-              in
-                lib.nameValuePair "container@${c}" {
-                  wants = ["svc-net-${c}.service"];
-                })
-              services)
+                  c = cname name svc;
+                in
+                  lib.nameValuePair "container@${c}" {
+                    wants = ["svc-net-${c}.service"];
+                  })
+                services)
               (lib.mapAttrs' (name: svc: let
-                c = cname name svc;
-              in
-                lib.nameValuePair "svc-net-${c}" {
-                  wantedBy = ["multi-user.target"];
-                  after = ["bird.service" "container@${c}.service"];
-                  partOf = ["container@${c}.service"];
-                  startLimitIntervalSec = 0;
-                  path = with pkgs; [coreutils iproute2 jq passt iputils util-linux config.systemd.package config.services.bird.package];
-                  serviceConfig = {
-                    Type = "simple";
-                    Restart = "always";
-                    RestartSec = "2s";
-                  };
-                  script = ''
-                    set -euo pipefail
-                    pid=
-                    for _ in $(seq 1 300); do
-                      state=$(machinectl show ${c} -p State --value 2>/dev/null || true)
-                      pid=$(machinectl show ${c} -p Leader --value 2>/dev/null || true)
-                      [ "$state" = "running" ] && [ -n "$pid" ] && [ "$pid" != "0" ] && break
+                  c = cname name svc;
+                in
+                  lib.nameValuePair "svc-net-${c}" {
+                    wantedBy = ["multi-user.target"];
+                    after = ["bird.service" "container@${c}.service"];
+                    partOf = ["container@${c}.service"];
+                    startLimitIntervalSec = 0;
+                    path = with pkgs; [coreutils iproute2 jq passt iputils util-linux config.systemd.package config.services.bird.package];
+                    serviceConfig = {
+                      Type = "simple";
+                      Restart = "always";
+                      RestartSec = "2s";
+                    };
+                    script = ''
+                      set -euo pipefail
                       pid=
-                      sleep 0.1
-                    done
-                    [ -n "$pid" ] || { echo "container ${c}: leader not found" >&2; exit 1; }
+                      for _ in $(seq 1 300); do
+                        state=$(machinectl show ${c} -p State --value 2>/dev/null || true)
+                        pid=$(machinectl show ${c} -p Leader --value 2>/dev/null || true)
+                        [ "$state" = "running" ] && [ -n "$pid" ] && [ "$pid" != "0" ] && break
+                        pid=
+                        sleep 0.1
+                      done
+                      [ -n "$pid" ] || { echo "container ${c}: leader not found" >&2; exit 1; }
 
-                    ip link set dev svc-${c} mtu 1280
+                      ip link set dev svc-${c} mtu 1280
 
-                    ip netns delete kn-${c} 2>/dev/null || true
-                    ip netns attach kn-${c} "$pid"
-                    uplink=$(ip -4 -j route show default | jq -r '.[0].dev // empty')
-                    pasta --netns kn-${c} --runas 0 --no-netns-quit --config-net -I pasta0 \
-                      ''${uplink:+-i "$uplink"} \
-                      --dns-forward 192.0.2.53 --dns-host 127.0.0.53 \
-                      -t none -u none -T none -U none -f &
-                    pasta_pid=$!
-                    for _ in $(seq 1 50); do
-                      nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 && break
-                      sleep 0.1
-                    done
-                    nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 || {
-                      kill "$pasta_pid" 2>/dev/null || true
-                      echo "container ${c}: pasta0 is not in the container netns" >&2
-                      exit 1
-                    }
+                      ip netns delete kn-${c} 2>/dev/null || true
+                      ip netns attach kn-${c} "$pid"
+                      uplink=$(ip -4 -j route show default | jq -r '.[0].dev // empty')
+                      pasta --netns kn-${c} --runas 0 --no-netns-quit --config-net -I pasta0 \
+                        ''${uplink:+-i "$uplink"} \
+                        --dns-forward 192.0.2.53 --dns-host 127.0.0.53 \
+                        -t none -u none -T none -U none -f &
+                      pasta_pid=$!
+                      for _ in $(seq 1 50); do
+                        nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 && break
+                        sleep 0.1
+                      done
+                      nsenter -t "$pid" -n ip link show pasta0 >/dev/null 2>&1 || {
+                        kill "$pasta_pid" 2>/dev/null || true
+                        echo "container ${c}: pasta0 is not in the container netns" >&2
+                        exit 1
+                      }
 
-                    # Pasta is up, so the container can boot. Wait for its networkd
-                    # to assign fe80::2, then reload bird so the static route can be
-                    # installed.
-                    for _ in $(seq 1 300); do
-                      ping -6 -c1 -W1 "fe80::2%svc-${c}" >/dev/null 2>&1 && break
-                      sleep 0.1
-                    done
-                    for _ in $(seq 1 50); do
-                      case "$(birdc show interfaces 2>/dev/null || true)" in
-                        *"svc-${c} "*) break ;;
-                      esac
-                      sleep 0.1
-                    done
-                    systemctl try-reload-or-restart bird || echo "bird reload failed" >&2
+                      # Pasta is up, so the container can boot. Wait for its networkd
+                      # to assign fe80::2, then reload bird so the static route can be
+                      # installed.
+                      for _ in $(seq 1 300); do
+                        ping -6 -c1 -W1 "fe80::2%svc-${c}" >/dev/null 2>&1 && break
+                        sleep 0.1
+                      done
+                      for _ in $(seq 1 50); do
+                        case "$(birdc show interfaces 2>/dev/null || true)" in
+                          *"svc-${c} "*) break ;;
+                        esac
+                        sleep 0.1
+                      done
+                      systemctl try-reload-or-restart bird || echo "bird reload failed" >&2
 
-                    ip netns delete kn-${c} 2>/dev/null || true
-                    wait "$pasta_pid"
-                  '';
-                })
-              services)
+                      ip netns delete kn-${c} 2>/dev/null || true
+                      wait "$pasta_pid"
+                    '';
+                  })
+                services)
               (lib.mapAttrs' (name: svc: let
                 c = cname name svc;
               in
@@ -447,13 +449,13 @@
                   wants = ["network-online.target"];
                   startAt = "*-*-* *:0/1:00";
                   script = "set -euo pipefail\n${lib.concatStrings (lib.imap0 (idx: rule:
-                    lib.optionalString (rule.domain != null) ''
-                      ${lib.getExe filter-domains} \
-                        ${lib.escapeShellArg (set-name c idx "v4")} \
-                        ${lib.escapeShellArg (set-name c idx "v6")} \
-                        ${lib.escapeShellArg rule.domain}
-                    '')
-                  svc.allow)}";
+                      lib.optionalString (rule.domain != null) ''
+                        ${lib.getExe filter-domains} \
+                          ${lib.escapeShellArg (set-name c idx "v4")} \
+                          ${lib.escapeShellArg (set-name c idx "v6")} \
+                          ${lib.escapeShellArg rule.domain}
+                      '')
+                    svc.allow)}";
                   serviceConfig = {
                     Type = "oneshot";
                     TimeoutStartSec = "60s";
