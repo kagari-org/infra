@@ -34,6 +34,12 @@
           enable = true;
           port = 9101;
         };
+        nix.optimise.automatic = true;
+        nix.gc = {
+          automatic = true;
+          dates = "weekly";
+          options = "--delete-older-than 30d";
+        };
         users = {
           mutableUsers = false;
           users.root = {
