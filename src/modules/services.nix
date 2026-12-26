@@ -405,7 +405,7 @@
                       ip netns delete kn-${c} 2>/dev/null || true
                       ip netns attach kn-${c} "$pid"
                       uplink=$(ip -4 -j route show default | jq -r '.[0].dev // empty')
-                      pasta --netns kn-${c} --runas 0 --no-netns-quit --config-net -I pasta0 \
+                      pasta --netns kn-${c} --runas 0 --no-netns-quit --config-net --ipv4-only -I pasta0 \
                         ''${uplink:+-i "$uplink"} \
                         --dns-forward 192.0.2.53 --dns-host 127.0.0.53 \
                         -t none -u none -T none -U none -f &
