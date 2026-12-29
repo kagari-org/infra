@@ -1,4 +1,4 @@
-{...}: {
+{
   infra.modules = [
     {
       type = "home";

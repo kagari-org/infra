@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1795017589,
-        "narHash": "sha256-+zI8n04P3UhbtGbx9+F4b9YY8VAC5kVDOKZAyvpwuaI=",
+        "lastModified": 1797656969,
+        "narHash": "sha256-wSvIXpdnYdJmzXxclcQphB87CeuUvkVjPl+ov5NpM1k=",
         "owner": "xuuuuan",
         "repo": "crossgram-qqnt",
-        "rev": "c719e4b2d4929e1baeb1abc3859c0e00df56076a",
+        "rev": "b85086a643a8bb56ddfe4e1d3e022340f12b6e4f",
         "type": "github"
       },
       "original": {

@@ -59,7 +59,11 @@
             allowedUDPPortRanges = [range];
             allowedUDPPorts = [port];
             allowedTCPPortRanges = [range];
-            allowedTCPPorts = [port 222];
+            allowedTCPPorts = [
+              port
+              222
+              4430 # mtproto
+            ];
           };
           sops.secrets.coturn-user = {
             sopsFile = ./secrets.yaml;
@@ -90,6 +94,15 @@
             path = [pkgs.socat];
             serviceConfig.Restart = "always";
             script = "exec socat TCP-LISTEN:222,fork,reuseaddr TCP:kagi.kn:22";
+          };
+
+          systemd.services.xgram-mtproto = {
+            wantedBy = ["multi-user.target"];
+            wants = ["network-online.target"];
+            after = ["network-online.target"];
+            path = [pkgs.socat];
+            serviceConfig.Restart = "always";
+            script = "exec socat TCP-LISTEN:4430,fork,reuseaddr TCP:xgram.kn:4430";
           };
         })
       ];

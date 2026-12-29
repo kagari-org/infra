@@ -36,7 +36,6 @@
           networking.firewall.allowedTCPPorts = [
             80
             443
-            4430 # xgram mtproto
             2222 # forgejo
           ];
 
@@ -83,15 +82,6 @@
             path = [pkgs.socat];
             serviceConfig.Restart = "always";
             script = "exec socat TCP-LISTEN:2222,fork,reuseaddr TCP:forgejo.kn:22";
-          };
-
-          systemd.services.xgram-mtproto = {
-            wantedBy = ["multi-user.target"];
-            wants = ["network-online.target"];
-            after = ["network-online.target"];
-            path = [pkgs.socat];
-            serviceConfig.Restart = "always";
-            script = "exec socat TCP-LISTEN:4430,fork,reuseaddr TCP:xgram.kn:4430";
           };
         })
       ];
