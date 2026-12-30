@@ -21,6 +21,13 @@
             iifname "ve-access" meta nfproto ipv6 ip6 daddr != fd11::/16 masquerade
           }
         '';
+        systemd.network.networks."40-container-ve".routes = [
+          {
+            Destination = "192.168.1.0/24";
+            Gateway = "10.192.0.2";
+            GatewayOnLink = true;
+          }
+        ];
         services.bird.config = lib.mkAfter ''
           protocol static access_a {
             ipv6 { table igp_a; };
