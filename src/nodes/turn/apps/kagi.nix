@@ -16,7 +16,17 @@
             environment.etc."kagi/kagi.toml".source = (pkgs.formats.toml {}).generate "kagi.toml" {
               server.host_key = "/var/lib/kagi/host_ed25519";
               server.allow_remote_forward = true;
-              users.guest.skip_key_check = true;
+              users.guest = {
+                skip_key_check = true;
+                rules = [
+                  {
+                    action = "allow";
+                    forward = "listen";
+                    host = "*";
+                    port = "0";
+                  }
+                ];
+              };
               users."anillc|root" = {
                 match = "regex";
                 keys =
@@ -40,13 +50,7 @@
                   {
                     action = "allow";
                     forward = "listen";
-                    host = "127.0.0.1";
-                    port = "*";
-                  }
-                  {
-                    action = "allow";
-                    forward = "listen";
-                    host = "::1";
+                    host = "*";
                     port = "*";
                   }
                 ];
