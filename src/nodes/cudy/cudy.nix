@@ -43,6 +43,12 @@
             options = ["noatime" "errors=remount-ro"];
           };
 
+          # MT7987 firmware has no real power-off; poweroff resets instead. Halt after unmount.
+          systemd.services.systemd-poweroff = {
+            overrideStrategy = "asDropin";
+            unitConfig.SuccessAction = "halt-force";
+          };
+
           # config
           networking.useDHCP = false;
           systemd.network.networks."40-wan" = {

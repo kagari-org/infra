@@ -24,11 +24,11 @@
         services.bird.config = lib.mkAfter ''
           protocol static access_a {
             ipv6 { table igp_a; };
-            route fd11:2::/64 via fd00:1::2 dev "ve-access" onlink;
+            route fd11:1::/64 via fd00:1::2 dev "ve-access" onlink;
           }
           protocol static access_b {
             ipv6 { table igp_b; };
-            route fd11:2::/64 via fd00:1::2 dev "ve-access" onlink;
+            route fd11:1::/64 via fd00:1::2 dev "ve-access" onlink;
           }
         '';
         systemd.services.neigh = let
@@ -36,7 +36,7 @@
             name = "neigh";
             runtimeInputs = with pkgs; [iproute2 jq knot-dns gawk gnugrep];
             text = ''
-              neigh=$(ip --json -6 neigh | jq -r '.[] | select(.dst | startswith("fd11:2:")) | .dst')
+              neigh=$(ip --json -6 neigh | jq -r '.[] | select(.dst | startswith("fd11:1:")) | .dst')
 
               lookup() {
                 local ip=$1 name
@@ -181,7 +181,7 @@
             systemd.network.networks."10-br-lan" = {
               matchConfig.Name = "br-lan";
               networkConfig.MulticastDNS = "resolve";
-              address = ["192.168.2.1/24" "fd11:2::1/64"];
+              address = ["192.168.1.1/24" "fd11:1::1/64"];
             };
             systemd.services.hostapd.bindsTo = lib.mkForce [];
             services.hostapd = {
@@ -210,7 +210,7 @@
                   multiUserBeamformer = true;
                 };
                 networks.wlan0 = {
-                  ssid = "test 2.4";
+                  ssid = "Anillc's AP_2.4G";
                   authentication.saePasswords = [
                     {passwordFile = config.sops.secrets.wifi-password.path;}
                   ];
@@ -243,7 +243,7 @@
                   multiUserBeamformer = true;
                 };
                 networks.wlan1 = {
-                  ssid = "test";
+                  ssid = "Anillc's AP";
                   authentication.saePasswords = [
                     {passwordFile = config.sops.secrets.wifi-password.path;}
                   ];
@@ -259,8 +259,8 @@
                 enable-ra = true;
                 dhcp-option = ["option:domain-search,kn" "option6:domain-search,kn"];
                 dhcp-range = [
-                  "192.168.2.2,192.168.2.254,24h"
-                  "fd11:2::,ra-stateless"
+                  "192.168.1.2,192.168.1.254,24h"
+                  "fd11:1::,ra-stateless"
                 ];
                 server = [
                   "/kn/10.192.0.1#15353"
