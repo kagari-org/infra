@@ -8,15 +8,9 @@
         lib,
         ...
       }: {
-        systemd.services."container@access" = {
-          wants = [
-            "sys-subsystem-net-devices-wlan0.device"
-            "sys-subsystem-net-devices-wlan1.device"
-          ];
-          after = [
-            "sys-subsystem-net-devices-wlan0.device"
-            "sys-subsystem-net-devices-wlan1.device"
-          ];
+        sops.secrets.wifi-password = {
+          sopsFile = ./secrets.yaml;
+          restartUnits = ["container@access.service"];
         };
         services.resolved.settings.Resolve.DNSStubListenerExtra = ["10.192.0.1"];
         networking.firewall.trustedInterfaces = ["ve-access"];
@@ -88,6 +82,22 @@
             Unit = "neigh.service";
           };
         };
+        systemd.services.access-netdevs = {
+          path = [pkgs.coreutils config.systemd.package];
+          serviceConfig.Type = "oneshot";
+          script = ''
+            for iface in end1 wlan0 wlan1 wlan-handoff; do
+              unit="sys-subsystem-net-devices-$(systemd-escape "$iface").device"
+              while ! systemctl is-active --quiet "$unit"; do
+                sleep 0.2
+              done
+            done
+          '';
+        };
+        systemd.services."container@access" = {
+          wants = ["access-netdevs.service"];
+          after = ["access-netdevs.service"];
+        };
         containers.access = {
           autoStart = true;
           privateNetwork = true;
@@ -96,6 +106,7 @@
           localAddress6 = "fd00:1::2";
           hostAddress6 = "fd00:1::1";
           interfaces = ["end1" "wlan-handoff"];
+          bindMounts."/run/secrets" = {};
           config = {
             system.stateVersion = "25.05";
             networking.useNetworkd = true;
@@ -119,39 +130,8 @@
               "net.ipv6.conf.all.forwarding" = 1;
               "net.ipv6.conf.default.forwarding" = 1;
             };
-            systemd.network.netdevs."10-br-lan" = {
-              netdevConfig = {
-                Kind = "bridge";
-                Name = "br-lan";
-              };
-            };
-            systemd.network.networks."10-br-lan" = {
-              matchConfig.Name = "br-lan";
-              networkConfig.MulticastDNS = "resolve";
-              address = ["192.168.2.1/24" "fd11:2::1/64"];
-            };
             systemd.network.networks."10-end1" = {
               matchConfig.Name = "end1";
-              linkConfig.RequiredForOnline = false;
-              networkConfig = {
-                Bridge = "br-lan";
-                DHCP = "no";
-                LinkLocalAddressing = "no";
-                IPv6AcceptRA = false;
-              };
-            };
-            systemd.network.networks."10-wlan0" = {
-              matchConfig.Name = "wlan0";
-              linkConfig.RequiredForOnline = false;
-              networkConfig = {
-                Bridge = "br-lan";
-                DHCP = "no";
-                LinkLocalAddressing = "no";
-                IPv6AcceptRA = false;
-              };
-            };
-            systemd.network.networks."10-wlan1" = {
-              matchConfig.Name = "wlan1";
               linkConfig.RequiredForOnline = false;
               networkConfig = {
                 Bridge = "br-lan";
@@ -172,6 +152,104 @@
                 GatewayOnLink = true;
               }
             ];
+            systemd.network.networks."10-wlan0" = {
+              matchConfig.Name = "wlan0";
+              linkConfig.RequiredForOnline = false;
+              networkConfig = {
+                Bridge = "br-lan";
+                DHCP = "no";
+                LinkLocalAddressing = "no";
+                IPv6AcceptRA = false;
+              };
+            };
+            systemd.network.networks."10-wlan1" = {
+              matchConfig.Name = "wlan1";
+              linkConfig.RequiredForOnline = false;
+              networkConfig = {
+                Bridge = "br-lan";
+                DHCP = "no";
+                LinkLocalAddressing = "no";
+                IPv6AcceptRA = false;
+              };
+            };
+            systemd.network.netdevs."10-br-lan" = {
+              netdevConfig = {
+                Kind = "bridge";
+                Name = "br-lan";
+              };
+            };
+            systemd.network.networks."10-br-lan" = {
+              matchConfig.Name = "br-lan";
+              networkConfig.MulticastDNS = "resolve";
+              address = ["192.168.2.1/24" "fd11:2::1/64"];
+            };
+            systemd.services.hostapd.bindsTo = lib.mkForce [];
+            services.hostapd = {
+              enable = true;
+              radios.wlan0 = {
+                countryCode = "CN";
+                wifi4.capabilities = [
+                  "HT40+"
+                  "LDPC"
+                  "SHORT-GI-20"
+                  "SHORT-GI-40"
+                  "TX-STBC"
+                  "RX-STBC1"
+                ];
+                wifi5.enable = false;
+                wifi6 = {
+                  enable = true;
+                  singleUserBeamformer = true;
+                  singleUserBeamformee = true;
+                  multiUserBeamformer = true;
+                };
+                wifi7 = {
+                  enable = true;
+                  singleUserBeamformer = true;
+                  singleUserBeamformee = true;
+                  multiUserBeamformer = true;
+                };
+                networks.wlan0 = {
+                  ssid = "test 2.4";
+                  authentication.saePasswords = [
+                    {passwordFile = config.sops.secrets.wifi-password.path;}
+                  ];
+                };
+              };
+              radios.wlan1 = {
+                band = "5g";
+                countryCode = "CN";
+                wifi4.capabilities = [
+                  "HT40+"
+                  "LDPC"
+                  "SHORT-GI-20"
+                  "SHORT-GI-40"
+                  "TX-STBC"
+                  "RX-STBC1"
+                ];
+                wifi5.operatingChannelWidth = "160";
+                wifi6 = {
+                  enable = true;
+                  operatingChannelWidth = "160";
+                  singleUserBeamformer = true;
+                  singleUserBeamformee = true;
+                  multiUserBeamformer = true;
+                };
+                wifi7 = {
+                  enable = true;
+                  operatingChannelWidth = "160";
+                  singleUserBeamformer = true;
+                  singleUserBeamformee = true;
+                  multiUserBeamformer = true;
+                };
+                networks.wlan1 = {
+                  ssid = "test";
+                  authentication.saePasswords = [
+                    {passwordFile = config.sops.secrets.wifi-password.path;}
+                  ];
+                };
+              };
+            };
             services.dnsmasq = {
               enable = true;
               resolveLocalQueries = false;
