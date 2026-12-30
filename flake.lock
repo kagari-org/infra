@@ -576,15 +576,18 @@
     },
     "nixpkgs_11": {
       "locked": {
-        "lastModified": 1792506237,
-        "narHash": "sha256-hVMDyAXU0kxRuG3GygbZkzf5x+aBNEC0NYEJ6KwHtD4=",
-        "rev": "5adc50831c259f87faeb09ddf930d43597197473",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1097770.5adc50831c25/nixexprs.tar.zst"
+        "lastModified": 1796020869,
+        "narHash": "sha256-jUnXp3BS27F5TjsJ9xoY1wd+FWLFX8XU2AI+4c2gSBo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "7687e73ff4391c39d61e37f5628756e47bfb0cdf",
+        "type": "github"
       },
       "original": {
-        "id": "nixpkgs",
-        "type": "indirect"
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     },
     "nixpkgs_12": {
@@ -877,11 +880,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1795929085,
-        "narHash": "sha256-xyxBZcyiRSTpEh9NvTtnDI6LaXqN0RSSpXuEaHIJe/E=",
+        "lastModified": 1798576817,
+        "narHash": "sha256-NuNdJVtwX07nlHON0SAEnk6oNzU+F2THaTH5nRA66OI=",
         "owner": "kagari-org",
         "repo": "sing-portal",
-        "rev": "fc6b1a95ee672d87a6226798177d8bda1b75ec52",
+        "rev": "dfb7325306bf944575471bdee386437144080f80",
         "type": "github"
       },
       "original": {

@@ -6,6 +6,7 @@ keys:
   - &trunc  age1p9906crzyha38je9a9zx6zpzlqrff9kpr44euwxlf8gg8n8tva8s5x0ujk
   - &turn   age1z4vczg82kxgllklaq6l5kcup03crwv7p9mtgns08nq99edkww3vshga9k3
   - &pi     age1y3vkn7cw6znjf5vq626yt4yqmpmtq7hw7wpmr445k2390cjjcueqcw6kd8
+  - &cudy   age14jqp734wf2k2vxumx082ltqh9p3a25ka5dylfk80zw0u8zpl03qsqpkdwr
 
 creation_rules:
   - path_regex: src/.+/secrets.yaml$
@@ -18,3 +19,4 @@ creation_rules:
         - *trunc
         - *turn
         - *pi
+        - *cudy
