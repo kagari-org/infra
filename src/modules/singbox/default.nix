@@ -1,4 +1,15 @@
 {
+  config,
+  lib,
+  ...
+}: {
+  infra.metrics =
+    lib.mapAttrsToList (_: node: {
+      inherit (node) address;
+      name = "singbox";
+      port = 9102;
+    })
+    (lib.filterAttrs (_: node: node.singbox.enable) config.infra.nodes);
   infra.modules = [
     {
       type = "nixos";
@@ -32,6 +43,7 @@
           ];
 
           route = {
+            find_process = true;
             rule_set = [
               {
                 type = "local";
@@ -278,6 +290,23 @@
           systemd.services.sing-box.serviceConfig = {
             MemoryMin = "96M";
             MemoryLow = "160M";
+          };
+          systemd.services.singbox-exporter = {
+            wantedBy = ["multi-user.target"];
+            after = ["sing-box.service"];
+            wants = ["sing-box.service"];
+            serviceConfig = {
+              ExecStart = "${pkgs.buildGoModule {
+                pname = "singbox-exporter";
+                version = "0.1.0";
+                src = ./exporter;
+                vendorHash = "sha256-iekFt0ljXU8JV4NMZlcyTizUDzCtDIt2pbSB7eKE7To=";
+                doCheck = false;
+              }}/bin/singbox-exporter --api http://127.0.0.1:9091 --listen 0.0.0.0:9102";
+              Restart = "always";
+              RestartSec = "3s";
+              DynamicUser = true;
+            };
           };
           sops.secrets.sing-portal-agent-env = {
             sopsFile = ./secrets.yaml;
