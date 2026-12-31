@@ -275,6 +275,10 @@
           };
 
           services.sing-box.enable = true;
+          systemd.services.sing-box.serviceConfig = {
+            MemoryMin = "96M";
+            MemoryLow = "160M";
+          };
           sops.secrets.sing-portal-agent-env = {
             sopsFile = ./secrets.yaml;
             reloadUnits = ["sing-portal-agent.service"];

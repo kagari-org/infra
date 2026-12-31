@@ -126,6 +126,10 @@ in {
             else ["cryonet-${slot}.service"];
         };
         systemd.slices.cryonet.wantedBy = ["nftables.service"];
+        systemd.slices.cryonet.sliceConfig = {
+          MemoryMin = "16M";
+          MemoryLow = "32M";
+        };
         environment.systemPackages = [
           (
             if slot == "a"
