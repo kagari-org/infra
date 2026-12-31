@@ -13,6 +13,7 @@
         ...
       }: let
         template = pkgs.writeText "sing-box-template.json" (lib.generators.toJSON {} {
+          log.level = "warn";
           experimental.clash_api.external_controller = "127.0.0.1:9090";
           ntp = {
             enabled = true;
