@@ -6,8 +6,65 @@
         inputs',
         config,
         lib,
+        pkgs,
         ...
       }: {
+        systemd.services.kagi-namae = {
+          description = "Publish Kagi guest forwards in namae";
+          after = ["container@kagi.service" "namae.service"];
+          path = [pkgs.nixos-container pkgs.coreutils pkgs.jq config.systemd.package];
+          serviceConfig.Type = "oneshot";
+          script = ''
+            set -eo pipefail
+
+            install -d -m 0755 /run/namae.d
+            tmp=$(mktemp /run/namae.d/.kagi.XXXXXX)
+            trap 'rm -f "$tmp"' EXIT
+
+            nixos-container run kagi -- kagi ctl --json forwards \
+              | jq -r '
+                def hex4:
+                  . as $n
+                  | "0123456789abcdef" as $h
+                  | [($n / 4096 | floor) % 16, ($n / 256 | floor) % 16, ($n / 16 | floor) % 16, $n % 16]
+                  | map($h[.:.+1])
+                  | join("");
+
+                def normalize_name:
+                  ascii_downcase as $name
+                  | ($name | split(".")) as $labels
+                  | if ($name | length) > 0
+                      and all($labels[]; test("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"))
+                    then $name
+                    else empty
+                    end;
+
+                if .ok != true then error("kagi ctl failed") else . end
+                | .forwards
+                | map(select(.subject == "guest" and .kind == "listen" and .state == "listening" and .name != null))
+                | map({name: (.name | normalize_name), port: .target_port})
+                | map(select(.name != null and .port != null and .port > 0 and .port <= 65535))
+                | map({name: (.name + ".kagi.kn."), addr: ("fd11:2::" + (.port | hex4))})
+                | sort_by([.name, .addr])
+                | unique_by([.name, .addr])
+                | map("[[records]]\nname = \"\(.name)\"\ntype = \"AAAA\"\nvalue = \"\(.addr)\"\n")
+                | join("\n")
+              ' > "$tmp"
+
+            chmod 0644 "$tmp"
+            mv -f "$tmp" /run/namae.d/kagi.toml
+            systemctl try-reload-or-restart namae.service
+          '';
+        };
+
+        systemd.timers.kagi-namae = {
+          wantedBy = ["timers.target"];
+          timerConfig = {
+            OnCalendar = "*-*-* *:0/1:00";
+            Unit = "kagi-namae.service";
+          };
+        };
+
         services.bird.config = lib.mkAfter ''
           protocol static socks_ingress_a {
             ipv6 { table igp_a; };
@@ -24,6 +81,7 @@
           config = {pkgs, ...}: {
             boot.kernel.sysctl."net.ipv4.ip_unprivileged_port_start" = 0;
             networking.firewall.enable = false;
+            environment.systemPackages = [inputs'.kagi.packages.default];
 
             networking.nftables.enable = true;
             networking.nftables.tables.socks-ingress = {
@@ -110,6 +168,7 @@
               serviceConfig = {
                 DynamicUser = true;
                 StateDirectory = "kagi";
+                RuntimeDirectory = "kagi";
                 ExecStart = "${inputs'.kagi.packages.default}/bin/kagi serve -c /etc/kagi/kagi.toml";
                 Restart = "on-failure";
                 RestartSec = "5s";

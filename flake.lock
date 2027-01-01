@@ -320,11 +320,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1798661373,
-        "narHash": "sha256-kNKTlqygkY6B/mMGuP/Xi5k/PPFH6FC89DtqgI/ziwg=",
+        "lastModified": 1798839376,
+        "narHash": "sha256-nxWwG67KCo+xOWl/Jb9jWi1mt3LvslBGmYWC7HZt8O4=",
         "owner": "kagari-org",
         "repo": "kagi",
-        "rev": "f03fd8bd2e1c0a78a3f576e2e6432511cbfb61d5",
+        "rev": "ba9203225e9f060d0f8ed3467f2339ec5304d862",
         "type": "github"
       },
       "original": {
