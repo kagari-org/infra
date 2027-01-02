@@ -44,7 +44,10 @@
                 | map(select(.subject == "guest" and .kind == "listen" and .state == "listening" and .name != null))
                 | map({name: (.name | normalize_name), port: .target_port})
                 | map(select(.name != null and .port != null and .port > 0 and .port <= 65535))
-                | map({name: (.name + ".kagi.kn."), addr: ("fd11:2::" + (.port | hex4))})
+                | map(
+                    {name: (.name + ".kagi.kn."), addr: ("fd11:2::" + (.port | hex4))},
+                    {name: (.name + ".kagi-socks.kn."), addr: ("fd11:3::" + (.port | hex4))}
+                  )
                 | sort_by([.name, .addr])
                 | unique_by([.name, .addr])
                 | map("[[records]]\nname = \"\(.name)\"\ntype = \"AAAA\"\nvalue = \"\(.addr)\"\n")
@@ -69,10 +72,12 @@
           protocol static socks_ingress_a {
             ipv6 { table igp_a; };
             route fd11:2::/64 via fe80::2 dev "svc-kagi";
+            route fd11:3::/64 via fe80::2 dev "svc-kagi";
           }
           protocol static socks_ingress_b {
             ipv6 { table igp_b; };
             route fd11:2::/64 via fe80::2 dev "svc-kagi";
+            route fd11:3::/64 via fe80::2 dev "svc-kagi";
           }
         '';
 
@@ -89,7 +94,7 @@
               content = ''
                 chain prerouting {
                   type filter hook prerouting priority mangle; policy accept;
-                  meta l4proto tcp ip6 daddr fd11:2::/64 tproxy ip6 to :2080 meta mark set 1 accept
+                  meta l4proto tcp ip6 daddr { fd11:2::/64, fd11:3::/64 } tproxy ip6 to :2080 meta mark set 1 accept
                 }
 
                 chain input {
@@ -126,7 +131,13 @@
                   {
                     action = "allow";
                     forward = "listen";
-                    host = "*";
+                    host = "127.0.0.1";
+                    port = "0";
+                  }
+                  {
+                    action = "allow";
+                    forward = "listen";
+                    host = "::1";
                     port = "0";
                   }
                 ];
@@ -192,7 +203,7 @@
               wants = ["network-online.target" "nftables.service"];
               serviceConfig = {
                 DynamicUser = true;
-                ExecStart = "${socks-ingress}/bin/socks-ingress -listen-port 2080";
+                ExecStart = "${socks-ingress}/bin/socks-ingress -listen-port 2080 -normal-prefix fd11:2::/64 -socks-prefix fd11:3::/64";
                 AmbientCapabilities = ["CAP_NET_ADMIN"];
                 CapabilityBoundingSet = ["CAP_NET_ADMIN"];
                 Restart = "on-failure";

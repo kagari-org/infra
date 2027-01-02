@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/netip"
 	"strconv"
 	"sync"
 	"syscall"
@@ -24,7 +25,27 @@ func main() {
 	socksHost := flag.String("socks-host", "127.0.0.1", "host to reach the SOCKS5 listeners on")
 	handshakeTimeout := flag.Duration("handshake-timeout", 10*time.Second, "timeout for connecting and speaking SOCKS5")
 	verbose := flag.Bool("verbose", false, "log per-connection errors")
+	normalPrefixRaw := flag.String("normal-prefix", "", "IPv6 prefix for target-port forwarding addresses (required)")
+	socksPrefixRaw := flag.String("socks-prefix", "", "IPv6 prefix for raw SOCKS addresses (required)")
 	flag.Parse()
+
+	if *normalPrefixRaw == "" || *socksPrefixRaw == "" {
+		log.Fatal("-normal-prefix and -socks-prefix are required")
+	}
+	normalPrefix, err := netip.ParsePrefix(*normalPrefixRaw)
+	if err != nil {
+		log.Fatalf("parse -normal-prefix: %v", err)
+	}
+	socksPrefix, err := netip.ParsePrefix(*socksPrefixRaw)
+	if err != nil {
+		log.Fatalf("parse -socks-prefix: %v", err)
+	}
+	if !normalPrefix.Addr().Is6() || !socksPrefix.Addr().Is6() {
+		log.Fatal("-normal-prefix and -socks-prefix must be IPv6 prefixes")
+	}
+	if normalPrefix.Overlaps(socksPrefix) {
+		log.Fatal("-normal-prefix and -socks-prefix must not overlap")
+	}
 
 	listener, err := listenTransparent(*listenPort)
 	if err != nil {
@@ -40,7 +61,7 @@ func main() {
 			}
 			log.Fatal(err)
 		}
-		go handle(client, *socksHost, *handshakeTimeout, *verbose)
+		go handle(client, normalPrefix, socksPrefix, *socksHost, *handshakeTimeout, *verbose)
 	}
 }
 
@@ -65,7 +86,7 @@ func listenTransparent(port int) (net.Listener, error) {
 	return config.Listen(context.Background(), "tcp6", net.JoinHostPort("::", strconv.Itoa(port)))
 }
 
-func handle(client net.Conn, socksHost string, timeout time.Duration, verbose bool) {
+func handle(client net.Conn, normalPrefix, socksPrefix netip.Prefix, socksHost string, timeout time.Duration, verbose bool) {
 	defer client.Close()
 
 	local, ok := client.LocalAddr().(*net.TCPAddr)
@@ -76,6 +97,16 @@ func handle(client net.Conn, socksHost string, timeout time.Duration, verbose bo
 	ip := local.IP.To16()
 	if ip == nil {
 		logError(verbose, "unexpected local IP %v", local.IP)
+		return
+	}
+	localIP, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		logError(verbose, "unexpected local IP %v", local.IP)
+		return
+	}
+	isSocks := socksPrefix.Contains(localIP)
+	if !isSocks && !normalPrefix.Contains(localIP) {
+		logError(verbose, "destination %s is outside configured prefixes", localIP)
 		return
 	}
 	socksPort := binary.BigEndian.Uint16(ip[14:16])
@@ -89,9 +120,11 @@ func handle(client net.Conn, socksHost string, timeout time.Duration, verbose bo
 	}
 	defer upstream.Close()
 
-	if err := socks5Connect(upstream, local.Port, timeout); err != nil {
-		logError(verbose, "socks5 connect to 127.0.0.1:%d via SOCKS port %d: %v", local.Port, socksPort, err)
-		return
+	if !isSocks {
+		if err := socks5Connect(upstream, local.Port, timeout); err != nil {
+			logError(verbose, "socks5 connect to 127.0.0.1:%d via SOCKS port %d: %v", local.Port, socksPort, err)
+			return
+		}
 	}
 	relay(client, upstream, verbose)
 }
